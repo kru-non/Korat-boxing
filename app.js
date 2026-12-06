@@ -453,7 +453,7 @@ function arBar(){
 }
 
 let IMP=null;const VIEW_URL=new URL('viewer.html',location.href).href;
-function loadXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/xlsx.full.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+function loadXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/xlsx.full.min.js';sc.onload=res;sc.onerror=()=>{const s2=document.createElement('script');s2.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s2.onload=res;s2.onerror=rej;document.head.appendChild(s2)};document.head.appendChild(sc)})}
 const nrm=x=>String(x||'').replace(/\s+/g,' ').trim().toLowerCase();
 function buildImport(rows){
   rows=rows.map(r=>(r||[]).map(x=>String(x??'').replace(/\s+/g,' ').trim())).filter(r=>r.some(Boolean));
