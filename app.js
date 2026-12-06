@@ -1,0 +1,605 @@
+let authUser=null,fbAuth=null;
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
+const LK='boxing-mgr-v2';
+const W=250,G=50,H=108,U=128,TOP=34;
+const HOW=[['','วิธีชนะ (ไม่ระบุ)'],['WP','ชนะคะแนน (WP)'],['RSC','กรรมการยุติการชก (RSC)'],['KO','น็อกเอาต์ (KO)'],['ABD','อีกฝ่ายยอมแพ้ (ABD)'],['DSQ','อีกฝ่ายถูกปรับแพ้ (DSQ)'],['WO','ชนะผ่าน (WO)']];
+let S={meta:{title:''},schools:{},classes:{}};
+const prevRev={};let RV=null,AR=null,smSort='medal',smAll=false,smSchool=null;
+let db=null,mode='loading',canWrite=true,cur=null,onlyOpen=false,lastCls=null,toastT;
+try{cur=localStorage.getItem(LK+'-cur')}catch(e){}
+
+const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)};
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){toast('เบราว์เซอร์นี้เก็บข้อมูลไม่ได้')}};
+const chains={};
+function put(path,obj){
+  if(/^(classes|schools)\//.test(path))obj.upd=Date.now();
+  if(!db){saveLocal();return}
+  chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).set(obj)).catch(e=>{
+    if(e&&(e.code==='permission-denied'||e.code==='invalid_argument')){toast('ไม่มีสิทธิ์บันทึก กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแล')}
+    else toast(e&&e.code==='quota_exceeded'?'พื้นที่เก็บข้อมูลเต็ม ลองลบตราที่ไม่ใช้':'บันทึกไม่สำเร็จ ลองอีกครั้ง')});
+}
+function drop(path){
+  if(!db){saveLocal();return}
+  chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).delete()).catch(()=>toast('ลบไม่สำเร็จ'));
+}
+const saveClass=id=>{put('classes/'+id,S.classes[id]);render()};
+const saveSchool=id=>{put('schools/'+id,S.schools[id]);render()};
+
+function arm(btn,fn){
+  if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.lab;fn();return}
+  btn.dataset.lab=btn.textContent;btn.dataset.armed='1';btn.textContent='กดอีกครั้งเพื่อยืนยัน';
+  setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.lab}},3500);
+}
+
+const seg=x=>window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('th',{granularity:'grapheme'}).segment(x)].map(g=>g.segment):Array.from(x);
+function logo(sid,sz){
+  const s=S.schools[sid];
+  if(s&&typeof s.logo==='string'&&/^data:image\/(png|webp|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(s.logo))
+    return `<img class="lg" src="${s.logo}" alt="" style="width:${sz}px;height:${sz}px">`;
+  const nm=s?String(s.name).replace(/^(โรงเรียน|รร\.?)\s*/,''):'';
+  let h=0;for(const ch of nm)h=(h*31+ch.charCodeAt(0))%360;
+  const ini=nm?esc(seg(nm.replace(/^[เแโใไ]/,''))[0]||nm[0]):'–';
+  return `<span class="lg ini" aria-hidden="true" style="width:${sz}px;height:${sz}px;font-size:${Math.max(12,Math.round(sz*.44))}px;--h:${s?h:220}">${ini}</span>`;
+}
+const fmt=t=>t?new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' น.':'';
+const lastUpd=()=>Math.max(0,...Object.values(S.classes).map(c=>c.upd||0),...Object.values(S.schools).map(x=>x.upd||0));
+const sname=sid=>S.schools[sid]?S.schools[sid].name:'';
+const sortedClasses=()=>Object.entries(S.classes).sort((a,b)=>(a[1].order||0)-(b[1].order||0)||String(a[1].name).localeCompare(b[1].name,'th'));
+function roundName(cnt){return cnt===1?'ชิงชนะเลิศ':cnt===2?'รองชนะเลิศ':cnt===4?'รอบ 8 คน':'รอบ '+cnt*2+' คน'}
+
+function derive(c){
+  const sl=c.slots||[],size=sl.length;
+  if(size<2||(size&(size-1)))return[];
+  const R=Math.log2(size),Wn=c.win||{},Hw=c.how||{},rounds=[];let prev=null;
+  for(let r=0;r<R;r++){
+    const arr=[];
+    for(let i=0;i<size>>(r+1);i++){
+      const a=r?prev[2*i].w:sl[2*i],b=r?prev[2*i+1].w:sl[2*i+1],k=r+'-'+i;
+      const bye=r===0&&(a===null||b===null);let w,ws=null;
+      const ha=r?prev[2*i].hid:(c.revealed!=null&&i>=c.revealed),hb=r?prev[2*i+1].hid:ha;
+      if(bye){ws=a===null?1:0;w=ws?b:a}
+      else if(a&&b&&(Wn[k]===0||Wn[k]===1)){ws=Wn[k];w=ws?b:a}
+      arr.push({a,b,w,ws,bye,k,r,i,ha,hb,hid:ha||hb,how:ws!==null&&!bye?(Hw[k]||''):''});
+    }
+    rounds.push(arr);prev=arr;
+  }
+  let no=0;rounds.forEach(rd=>rd.forEach(M=>{if(!M.bye)M.no=++no}));
+  return rounds;
+}
+const loserOf=M=>M&&!M.bye&&M.ws!==null?(M.ws?M.a:M.b):null;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function makeSlots(ents,sep){
+  const n=ents.length;let size=2;while(size<n)size*=2;
+  const m=size/2,b=size-n,bye=new Set();for(let k=0;k<b;k++)bye.add(Math.floor(k*m/b));
+  let best=null,bs=1e9;
+  for(let t=0;t<(sep?800:1);t++){
+    const pool=shuffle(ents.map(e=>({n:e.n,s:e.s||''}))),sl=[];
+    for(let i=0;i<m;i++){
+      if(bye.has(i)){const p=pool.pop();Math.random()<.5?sl.push(p,null):sl.push(null,p)}
+      else sl.push(pool.pop(),pool.pop());
+    }
+    let sc=0;for(let i=0;i<m;i++){const x=sl[2*i],y=sl[2*i+1];if(x&&y&&x.s&&x.s===y.s)sc++}
+    if(sc<bs){bs=sc;best=sl;if(!sc)break}
+  }
+  return{slots:best,clash:bs};
+}
+
+function ensureCur(){const L=sortedClasses();if(!S.classes[cur])cur=L.length?L[0][0]:null}
+function chips(el){
+  const L=sortedClasses();
+  $(el).innerHTML=L.map(([id,c])=>`<button class="chip ${id===cur?'on':''}" data-c="${esc(id)}">${esc(c.name)}<small>${(c.entries||[]).length} รร.</small></button>`).join('');
+}
+const isView=()=>!!window.VIEWER_ONLY||/^#view-/.test(location.hash);
+const staff=()=>canWrite&&!isView();
+function page(){const p=(location.hash||'#summary').slice(1).replace(/^view-/,'');return['bracket','summary','draw','results','data'].includes(p)?p:'summary'}
+
+function render(){
+  ensureCur();
+  let p=page();
+  if(!staff()&&!['bracket','summary'].includes(p))p='summary';
+  const v=isView();
+  document.querySelectorAll('nav a[data-p]').forEach(a=>{a.classList.toggle('on',a.dataset.p===p);a.hidden=a.classList.contains('edit')&&!staff();a.setAttribute('href',(v?'#view-':'#')+a.dataset.p)});
+  const vb=$('#vm-btn');vb.hidden=!canWrite||v;$('#vm-copy').hidden=!canWrite||v;vb.textContent='เปิดหน้าผู้ชม';vb.setAttribute('href','viewer.html');vb.setAttribute('target','_blank');const ab=$('#auth-btn');if(ab){ab.hidden=!!window.VIEWER_ONLY||mode==='local'||mode==='loading';ab.textContent=authUser?'ออกจากระบบ':'เข้าสู่ระบบผู้ดูแล'}
+  document.querySelectorAll('.pg').forEach(s=>s.classList.toggle('on',s.id==='pg-'+p));
+  $('#st').textContent=mode==='loading'?'กำลังโหลดข้อมูล…':mode==='slow'?'ยังเชื่อมต่อข้อมูลไม่ได้ ข้อมูลที่เห็นอาจไม่เป็นปัจจุบัน':mode==='live'?(v?'อัปเดตสด':canWrite?'ผู้ดูแล '+(authUser&&authUser.email||'')+' · อัปเดตสด':'ดูอย่างเดียว · อัปเดตสด'):'ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น (ยังไม่ได้ตั้งค่า Firebase)';
+  if(mode!=='loading'&&lastUpd())$('#st').textContent+=' · อัปเดตข้อมูลล่าสุด '+fmt(lastUpd());
+  try{localStorage.setItem(LK+'-cur',cur||'')}catch(e){}
+  if(mode==='loading')return;
+  if(p==='bracket')renderBracket();else if(p==='summary')renderSummary();else if(p==='draw')renderDraw();else if(p==='data')renderData();else renderResults();
+  arBar();
+}
+
+function emptyClasses(el){
+  $(el).innerHTML=`<div class="card empty">ยังไม่มีรุ่นการแข่งขัน${staff()?'<br><br><a class="btn pri" href="#data">ไปหน้าแก้ไขข้อมูลเพื่อเพิ่มรุ่น</a>':''}</div>`;
+}
+
+function slotRow(v,side,M){
+  let cls='p c'+side,nm,sc='',lg='',tag='';
+  const hid=side?M.hb:M.ha;
+  if(hid&&M.r===0)return `<div class="p hid c${side}"><i></i><span class="q" style="width:26px;height:32px">?</span><div class="nm"><b>รอเปิดสาย</b></div></div>`;
+  if(hid){v=undefined;M={...M,ws:null}}
+  if(v===null){cls+=' bye';nm='บาย'}
+  else if(!v){cls+=' tbd';nm='รอผลคู่ก่อน'}
+  else{nm=esc(main(v));sc=esc(sub(v));lg=logo(v.s,30);
+    if(M.ws===side){cls+=' win';tag=M.bye?'ผ่าน':(M.how||'ชนะ')}else if(M.ws!==null)cls+=' lose'}
+  return `<div class="${cls}"><i></i>${lg}<div class="nm"><b>${nm}</b>${sc?`<small>${sc}</small>`:''}</div><em>${esc(tag)}</em></div>`;
+}
+
+function renderBracket(){
+  {const L=sortedClasses(),sel=$('#bk-sel');sel.innerHTML=L.length?L.map(([id,c])=>`<option value="${esc(id)}" ${id===cur?'selected':''}>${esc(c.name)} · ${statusOf(c)[0]}</option>`).join(''):'<option>ยังไม่มีรุ่น</option>';sel.disabled=!L.length}
+  const c=S.classes[cur];
+  if(!c){$('#bk-meta').textContent='';emptyClasses('#bk-body');return}
+  const rounds=derive(c),n=(c.slots||[]).filter(Boolean).length;
+  if(!rounds.length){$('#bk-meta').textContent='';$('#bk-body').innerHTML=`<div class="card empty">รุ่นนี้ยังไม่ได้จับสาย${staff()?'<br><br><a class="btn pri" href="#draw">ไปหน้าสุ่มจับคู่</a>':''}</div>`;return}
+  const size=c.slots.length,R=rounds.length,byes=size-n;
+  const done=rounds.reduce((t,rd)=>t+rd.filter(m=>!m.bye&&m.ws!==null).length,0);
+  $('#bk-meta').innerHTML=`<b>${esc(c.name)}</b> · ผู้เข้าแข่ง <b>${n}</b> โรงเรียน · ชก <b>${n-1}</b> คู่${byes?` · บาย <b>${byes}</b>`:''} · ตัดสินแล้ว <b>${done}/${n-1}</b>${c.upd?` · อัปเดตล่าสุด <b>${fmt(c.upd)}</b>`:''}`;
+  const cx=r=>r*(W+G),cy=(r,i)=>TOP+U*2**r*(i+.5),width=cx(R)+W,height=TOP+U*size/2;
+  const rev=c.revealed==null?size/2:c.revealed,pr=prevRev[cur+'|'+c.drawnAt];prevRev[cur+'|'+c.drawnAt]=rev;
+  if(rev<size/2)$('#bk-meta').innerHTML+=` · <b style="color:var(--gold)">กำลังเปิดสาย ${rev}/${size/2} คู่</b>`;
+  let html='',paths='';
+  rounds.forEach((rd,r)=>{
+    html+=`<div class="rl" style="left:${cx(r)}px">${roundName(rd.length)}</div>`;
+    rd.forEach((M,i)=>{
+      html+=`<div class="m${r===0&&pr!=null&&i>=pr&&i<rev?' pop':''}${r===0&&AR&&AR.cracking===cur+'|'+i?' crack':''}" ${r===0?`data-i="${i}"`:''} style="left:${cx(r)}px;top:${cy(r,i)-H/2}px">${slotRow(M.a,0,M)}${slotRow(M.b,1,M)}</div>`;
+      const x1=cx(r)+W,y1=cy(r,i),xm=x1+G/2,x2=cx(r+1),y2=r<R-1?cy(r+1,i>>1):y1;
+      const col=M.ws===null||M.hid?'var(--line)':M.ws?'var(--blue)':'var(--red)';
+      paths+=`<path d="M${x1} ${y1}H${xm}V${y2}H${x2}" fill="none" stroke="${col}" stroke-width="${M.ws===null||M.hid?1.5:2.5}"/>`;
+      if(M.no)html+=`<div class="rl" style="left:${cx(r)+W-60}px;top:${cy(r,i)-H/2-20}px;width:60px;text-align:right;font:400 12px 'IBM Plex Sans Thai',sans-serif">คู่ที่ ${M.no}</div>`;
+    });
+  });
+  const F=rounds[R-1][0];
+  html+=`<div class="rl" style="left:${cx(R)}px">แชมป์</div><div class="champ" style="left:${cx(R)}px;top:${cy(R-1,0)-H/2}px">${F.w?logo(F.w.s,56):''}<div><small>เหรียญทอง</small><b>${F.w?esc(main(F.w)):'รอผลชิงชนะเลิศ'}</b>${F.w&&sub(F.w)?`<span class="s">${esc(sub(F.w))}</span>`:''}</div></div>`;
+  const md=[['เหรียญทอง','var(--gold)',F.w||null],['เหรียญเงิน','#9aa3ad',loserOf(F)]];
+  if(R>=2)rounds[R-2].forEach(M=>md.push(['เหรียญทองแดง','#b06a3b',M.bye?'none':loserOf(M)]));
+  $('#bk-body').innerHTML=`<div class="bwrap"><div class="scroll"><div class="br" style="width:${width}px;height:${height}px"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${paths}</svg>${html}</div></div>
+    <div class="legend"><span><i style="background:var(--red)"></i>มุมแดง</span><span><i style="background:var(--blue)"></i>มุมน้ำเงิน</span><span>เลื่อนซ้าย-ขวาเพื่อดูทั้งสาย</span>${R>=2?'<span>ไม่มีการชิงที่ 3 ผู้แพ้รอบรองฯ ได้เหรียญทองแดงทั้งคู่</span>':''}</div></div>
+    <div class="pod">${md.map(([t,col,v])=>`<div class="medal" style="--c:${col}">${v&&v!=='none'?logo(v.s,40):''}<div><small>${t}</small>${v&&v!=='none'?`<b>${esc(main(v))}</b><span>${esc(sub(v))}</span>`:`<b class="no">${v==='none'?'ไม่มี (คู่บาย)':'รอผล'}</b>`}</div></div>`).join('')}</div>`;
+}
+
+function findSchool(name){const k=name.replace(/\s+/g,' ').trim().toLowerCase();return Object.keys(S.schools).find(id=>String(S.schools[id].name).replace(/\s+/g,' ').trim().toLowerCase()===k)}
+const sortedSchools=()=>Object.entries(S.schools).sort((a,b)=>String(a[1].name).localeCompare(b[1].name,'th'));
+function main(v){return sname(v.s)||v.n||''}
+function sub(v){return sname(v.s)?(v.n||''):''}
+const entKey=c=>JSON.stringify((c.entries||[]).map(e=>[e.s,e.n||'']));
+function drawClass(id){
+  const c=S.classes[id];const ents=(c.entries||[]).filter(e=>S.schools[e.s]);
+  if(ents.length<2||ents.length>64)return false;
+  c.entries=ents;
+  const{slots,clash}=makeSlots(ents,true);
+  Object.assign(c,{slots,clash,win:{},how:{},drawnFrom:entKey(c),revealed:0,drawnAt:Date.now()});
+  put('classes/'+id,c);return true;
+}
+
+function renderData(){
+  {const L=sortedClasses(),sel=$('#dr-sel');sel.innerHTML=L.length?L.map(([id,c])=>`<option value="${esc(id)}" ${id===cur?'selected':''}>${esc(c.name)} (${(c.entries||[]).length} รร.)${c.slots&&c.slots.length?' · จับสายแล้ว':''}</option>`).join(''):'<option>ยังไม่มีรุ่น</option>';sel.disabled=!L.length}
+  const c=S.classes[cur],box=$('#dr-class');
+  const act=document.activeElement;
+  if(!c){box.innerHTML='<div class="empty">เพิ่มรุ่นการแข่งขันก่อน แล้วเลือกโรงเรียนที่ลงแข่งในรุ่นนั้น</div>';lastCls=null}
+  else if(!(lastCls===cur&&box.contains(act)&&act.type==='text')){
+    const on={};(c.entries||[]).forEach(e=>on[e.s]=e);
+    const SL=sortedSchools(),k=SL.filter(([id])=>on[id]).length;
+    box.innerHTML=`<label class="f" for="dr-cname">ชื่อรุ่น</label>
+      <div class="row" style="margin-bottom:14px"><input type="text" id="dr-cname" value="${esc(c.name)}"><button class="btn sm warn" id="dr-delc">ลบรุ่นนี้</button></div>
+      <div class="row" style="justify-content:space-between"><b class="kan">โรงเรียนที่ลงรุ่นนี้ ${k}/${SL.length}</b><span class="row"><button class="btn sm" id="dr-pall">เลือกทั้งหมด</button><button class="btn sm" id="dr-pnone">ไม่เลือกเลย</button></span></div>
+      ${SL.length?`<ul class="pick">${SL.map(([id,s])=>`<li class="${on[id]?'':'off'}"><label><input type="checkbox" data-pick="${esc(id)}" ${on[id]?'checked':''}>${logo(id,32)}<span>${esc(s.name)}</span></label><input type="text" data-bn="${esc(id)}" value="${esc(on[id]?on[id].n||'':'')}" placeholder="ชื่อนักมวย (ไม่ใส่ก็ได้)" aria-label="ชื่อนักมวยของ ${esc(s.name)}" ${on[id]?'':'disabled'}></li>`).join('')}</ul>`:'<p class="hint">ยังไม่มีโรงเรียน เพิ่มในช่องด้านซ้ายก่อน</p>'}
+      ${c.slots&&c.slots.length?`<p class="hint">รุ่นนี้จับสายแล้ว ถ้าเปลี่ยนโรงเรียนต้องไปสุ่มใหม่ที่หน้าสุ่มจับคู่</p>`:''}`;
+    lastCls=cur;
+  }
+  const used={};Object.values(S.classes).forEach(c=>(c.entries||[]).forEach(e=>{if(e.s)used[e.s]=(used[e.s]||0)+1}));
+  const SL=sortedSchools();
+  const fe=act&&act.dataset&&act.dataset.sn;
+  if(!fe)$('#dr-schools').innerHTML=SL.length?SL.map(([id,s])=>`<li>${logo(id,44)}<input type="text" value="${esc(s.name)}" data-sn="${esc(id)}" aria-label="ชื่อโรงเรียน"><span class="use">${used[id]||0} รุ่น</span>
+      <label class="btn sm">${s.logo?'เปลี่ยนตรา':'อัปโหลดตรา'}<input type="file" accept="image/*" data-logo="${esc(id)}" hidden></label>
+      ${s.logo?`<button class="btn sm" data-unlogo="${esc(id)}">เอาตราออก</button>`:''}
+      <button class="btn sm warn" data-dels="${esc(id)}">ลบ</button></li>`).join(''):'<li class="hint" style="border:0">ยังไม่มีโรงเรียน</li>';
+}
+function renderDraw(){
+  const L=sortedClasses(),ready=L.filter(([,c])=>(c.entries||[]).filter(e=>S.schools[e.s]).length>=2);
+  $('#dr-sum').textContent=L.length?`พร้อมสุ่ม ${ready.length} จาก ${L.length} รุ่น`:'ยังไม่มีรุ่นการแข่งขัน';
+  $('#dr-all').disabled=!ready.length;
+  $('#dr-list').innerHTML=L.length?L.map(([id,c])=>{
+    const n=(c.entries||[]).filter(e=>S.schools[e.s]).length,drawn=c.slots&&c.slots.length,m=drawn?c.slots.length/2:0;
+    const part=drawn&&c.revealed!=null&&c.revealed<m,stale=drawn&&c.drawnFrom!==entKey(c),res=Object.keys(c.win||{}).length;
+    return `<li class="${id===cur?'on':''}"><div class="nm"><b>${esc(c.name)}</b><span>${n} โรงเรียน · ${statusOf(c)[0]}</span>${stale?'<span class="w">โรงเรียนเปลี่ยนหลังจับสาย ควรสุ่มใหม่</span>':''}${res?'<span>มีผลการชกแล้ว ถ้าสุ่มใหม่ผลเดิมจะถูกล้าง</span>':''}<div class="schips">${(c.entries||[]).filter(e=>S.schools[e.s]).map(e=>`<span>${logo(e.s,22)}${esc(sname(e.s))}${e.n?` <small>${esc(e.n)}</small>`:''}</span>`).join('')||'<span>ยังไม่ได้เลือกโรงเรียน</span>'}</div></div>
+      <div class="row"><a class="btn sm" href="#data" data-c="${esc(id)}">แก้ไขรายชื่อ</a>${part?`<button class="btn sm pri" data-resume="${esc(id)}">เปิดสายต่อ (${c.revealed}/${m})</button>`:''}${drawn?`<a class="btn sm" href="#bracket" data-c="${esc(id)}">ดูผัง</a>`:''}<button class="btn sm" data-drawc="${esc(id)}" ${n<2?'disabled title="ต้องมีอย่างน้อย 2 โรงเรียน"':''}>${drawn?'สุ่มใหม่รุ่นนี้':'สุ่มรุ่นนี้'}</button></div></li>`}).join(''):'<li class="empty" style="display:block">ยังไม่มีรุ่น <a class="btn sm pri" href="#data">ไปเพิ่มที่หน้าแก้ไขข้อมูล</a></li>';
+}
+function pp(v,cl){if(v===null)return`<span class="pp ${cl}"><span style="color:var(--mute)">บาย</span></span>`;return`<span class="pp ${cl}">${logo(v.s,26)}<span>${esc(main(v))}${sub(v)?` <small style="color:var(--mute)">(${esc(sub(v))})</small>`:''}</span></span>`}
+
+function renderResults(){
+  {const L=sortedClasses(),sel=$('#rs-sel');sel.innerHTML=L.length?L.map(([id,c])=>`<option value="${esc(id)}" ${id===cur?'selected':''}>${esc(c.name)} · ${statusOf(c)[0]}</option>`).join(''):'<option>ยังไม่มีรุ่น</option>';sel.disabled=!L.length}
+  const c=S.classes[cur];
+  if(!c){emptyClasses('#rs-body');return}
+  const rounds=derive(c);
+  if(!rounds.length){$('#rs-body').innerHTML='<div class="card empty">รุ่นนี้ยังไม่ได้จับสาย<br><br><a class="btn pri" href="#draw">ไปหน้าสุ่มจับคู่</a></div>';return}
+  if(rounds[0].some(M=>M.hid)){$('#rs-body').innerHTML=`<div class="card empty">รุ่นนี้ยังเปิดสายไม่ครบ (${c.revealed}/${rounds[0].length} คู่)<br><br><button class="btn pri" id="dr-resume">เปิดสายต่อ</button></div>`;return}
+  const all=rounds.flat().filter(M=>!M.bye),done=all.filter(M=>M.ws!==null).length;
+  let h=`<div class="rbar"><div class="row" style="flex:1 1 300px"><b class="kan">${esc(c.name)}</b><span class="hint" style="margin:0">ตัดสินแล้ว ${done}/${all.length} คู่${c.upd?` · อัปเดต ${fmt(c.upd)}`:''}</span><div class="prog" aria-hidden="true"><i style="width:${all.length?done/all.length*100:0}%"></i></div></div>
+    <div class="row"><label class="ck"><input type="checkbox" id="rs-open" ${onlyOpen?'checked':''}> เฉพาะคู่ที่ยังไม่ตัดสิน</label><button class="btn sm warn" id="rs-clear" ${done?'':'disabled'}>ล้างผลทั้งรุ่น</button></div></div>`;
+  rounds.forEach(rd=>{
+    const list=rd.filter(M=>!M.bye&&(!onlyOpen||M.ws===null));
+    if(!list.length)return;
+    h+=`<h3 class="rh">${roundName(rd.length)}</h3><div class="bouts">${list.map(M=>{
+      const ready=M.a&&M.b;
+      const side=(v,s)=>v?`<button class="side c${s} ${M.ws===s?'win':M.ws!==null?'lose':''}" data-k="${M.k}" data-s="${s}" aria-pressed="${M.ws===s}">${logo(v.s,40)}<span class="nm"><b>${esc(main(v))}</b>${sub(v)?`<small>${esc(sub(v))}</small>`:''}</span><em>${M.ws===s?'ชนะ':''}</em></button>`:`<div class="wait">${s?'มุมน้ำเงิน':'มุมแดง'}: รอผลคู่ก่อนหน้า</div>`;
+      return `<div class="bout ${M.ws!==null?'done':''}"><div class="hd"><span>คู่ที่ ${M.no}</span><span>${M.ws!==null?'ตัดสินแล้ว':ready?'แตะชื่อผู้ชนะ':'รอคู่ชก'}</span></div>${side(M.a,0)}${side(M.b,1)}
+        ${M.ws!==null?`<select data-how="${M.k}" aria-label="วิธีชนะ คู่ที่ ${M.no}">${HOW.map(([v,l])=>`<option value="${v}" ${M.how===v?'selected':''}>${l}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`;
+  });
+  if(onlyOpen&&done===all.length)h+='<div class="card empty">ตัดสินครบทุกคู่แล้ว</div>';
+  $('#rs-body').innerHTML=h;
+}
+
+function setWin(k,s){
+  const c=S.classes[cur];c.win=c.win||{};c.how=c.how||{};
+  let[r,i]=k.split('-').map(Number);
+  if(c.win[k]===s){delete c.win[k];delete c.how[k]}else{c.win[k]=s;delete c.how[k]}
+  for(r++,i>>=1;r<20;r++,i>>=1){delete c.win[r+'-'+i];delete c.how[r+'-'+i]}
+  saveClass(cur);
+}
+
+function readLogo(file){return new Promise((res,rej)=>{
+  if(!file||!/^image\//.test(file.type))return rej();
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const M=160,w=im.naturalWidth||M,h=im.naturalHeight||M,k=Math.min(1,M/Math.max(w,h)),cv=document.createElement('canvas');
+    cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+    let d=cv.toDataURL('image/webp',.86);if(!d.startsWith('data:image/webp'))d=cv.toDataURL('image/png');res(d)};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej()};im.src=url;
+})}
+
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const wait=ms=>new Promise(r=>setTimeout(r,RM.matches?Math.min(ms,60):ms));
+const CRACK='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,52 12,44 24,55 37,43 50,56 63,42 76,55 88,43 100,50" fill="none" stroke="#fff" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg>';
+function rvSlot(v,side){
+  const card=v?`${logo(v.s,72)}<b>${esc(main(v))}</b>${sub(v)?`<span>${esc(sub(v))}</span>`:''}`:'<b>บาย</b><span>ผ่านรอบแรกโดยไม่ต้องชก</span>';
+  return `<div class="slot c${side}"><span class="lab">${side?'มุมน้ำเงิน':'มุมแดง'}</span><div class="egg"><div class="burst"></div><div class="h b"></div><div class="h t"></div>${CRACK}</div><div class="pcard${v?'':' bye'}">${card}</div></div>`;
+}
+function rvList(c,newIdx){
+  const r0=derive(c)[0].filter(M=>!M.hid).reverse();
+  return r0.length?`<p class="rv-h">เปิดแล้ว</p><ul class="rv-list">${r0.map(M=>`<li class="${M.i===newIdx?'new':''}"><span class="k">${M.bye?'บาย':'คู่ '+M.no}</span>${rvpp(M.a,'r')}<span class="vs2">พบ</span>${rvpp(M.b,'b')}</li>`).join('')}</ul>`:'';
+}
+function rvpp(v,cl){return v?`<span class="pp ${cl}">${logo(v.s,24)}<span>${esc(main(v))}</span></span>`:`<span class="pp ${cl}"><span style="color:#9aa0ab">บาย</span></span>`}
+function acts(){
+  const c=S.classes[RV.cid],m=c.slots.length/2,k=c.revealed==null?m:c.revealed;
+  if(k>=m&&!RV.queue.length)return '<button class="btn pri big" id="rv-view">ดูผังการแข่งขัน</button>';
+  if(RV.auto)return '<button class="btn big" id="rv-pause">หยุดชั่วคราว</button><button class="btn" id="rv-skip">ข้ามไปดูผลทั้งหมด</button>';
+  return `<button class="btn pri big" id="rv-play">เปิดต่ออัตโนมัติ</button>${k<m?'<button class="btn" id="rv-next">เปิดทีละคู่</button>':'<button class="btn" id="rv-nextc">รุ่นถัดไป</button>'}<button class="btn" id="rv-skip">ข้ามไปดูผลทั้งหมด</button>`;
+}
+const setActs=()=>{const el=$('#rv .rv-acts');if(el&&RV)el.innerHTML=acts()};
+function nextClass(){if(!RV||!RV.queue.length)return;RV.cid=RV.queue.shift();RV.shown=null;cur=RV.cid;render();rvFrame()}
+async function autoRun(){
+  if(!RV)return;const tok=RV.tok=Math.random();
+  await wait(1400);
+  while(RV&&RV.tok===tok&&RV.auto){
+    if(RV.busy){await wait(200);continue}
+    const c=S.classes[RV.cid];if(!c)break;
+    const m=c.slots.length/2,k=c.revealed==null?m:c.revealed;
+    if(k<m){await revealNext();if(!RV||RV.tok!==tok||!RV.auto)break;await wait(1500)}
+    else if(RV.queue.length){$('#rv-cnt').textContent='ครบรุ่นนี้แล้ว · ต่อไป '+(S.classes[RV.queue[0]]||{}).name;await wait(2200);if(!RV||RV.tok!==tok||!RV.auto)break;nextClass();await wait(1400)}
+    else break;
+  }
+  if(RV&&RV.tok===tok){RV.auto=false;setActs()}
+}
+function skipAll(){if(!RV||RV.busy)return;RV.auto=false;RV.tok=0;[RV.cid,...RV.queue].forEach(id=>{const c=S.classes[id];if(c&&c.slots&&c.slots.length&&c.revealed!=null&&c.revealed<c.slots.length/2){c.revealed=c.slots.length/2;put('classes/'+id,c)}});RV.queue=[];RV.shown=null;render();rvFrame()}
+function rvFrame(){
+  const c=S.classes[RV.cid];if(!c){closeReveal();return}
+  const m=c.slots.length/2,k=c.revealed==null?m:c.revealed,doneAll=k>=m;
+  const show=RV.shown!=null?RV.shown:(doneAll?null:k);
+  const r0=derive(c)[0];
+  let stage;
+  if(show==null)stage=`<div class="stage" style="cursor:default"><div class="no">จับสายครบ ${m} คู่แล้ว</div><div class="pair" style="min-height:120px"><div></div><div class="vs">พร้อมชก</div><div></div></div></div>`;
+  else{const M=r0[show];stage=`<div class="stage" id="stage" aria-live="polite"><div class="no">${M.bye?'สายบาย':'คู่ที่ '+M.no} · ${show+1}/${m}</div><div class="pair">${rvSlot(M.a,0)}<div class="vs">VS</div>${rvSlot(M.b,1)}</div></div>`}
+  $('#rv').innerHTML=`<div class="rv-in"><div class="rv-top"><h2>${esc(c.name)}${RV.queue.length?` <small style="font-size:14px;color:#9aa0ab">อีก ${RV.queue.length} รุ่น</small>`:''}</h2><span class="cnt" id="rv-cnt">เปิดแล้ว ${k}/${m} คู่</span><button class="btn sm" id="rv-close">ปิด</button></div>
+    ${stage}
+    <div class="rv-acts">${acts()}</div>
+    <div id="rv-listw">${rvList(c)}</div></div>`;
+  if(show!=null&&show<k)document.querySelectorAll('#stage .slot').forEach(x=>x.classList.add('done'));
+}
+function openReveal(ids){RV={cid:ids[0],queue:ids.slice(1),busy:false,shown:null,auto:true};cur=ids[0];$('#rv').hidden=false;document.body.style.overflow='hidden';rvFrame();const b=$('#rv-pause')||$('#rv-view');if(b)b.focus();autoRun()}
+function closeReveal(){RV=null;$('#rv').hidden=true;$('#rv').innerHTML='';document.body.style.overflow='';render()}
+async function revealNext(){
+  if(!RV||RV.busy)return;const c=S.classes[RV.cid];if(!c)return;
+  const m=c.slots.length/2,k=c.revealed==null?m:c.revealed;if(k>=m)return;
+  RV.busy=true;
+  if(RV.shown!==k){RV.shown=k;rvFrame();await wait(250)}
+  const nb=$('#rv-next');if(nb)nb.disabled=true;
+  const sl=document.querySelectorAll('#stage .slot');
+  sl.forEach(x=>x.classList.add('wob'));await wait(1150);
+  for(const x of sl){x.classList.remove('wob');x.classList.add('crk');await wait(380);x.classList.remove('crk');x.classList.add('open');await wait(750)}
+  if(!RV){return}
+  const cc=S.classes[RV.cid];if(!cc){closeReveal();return}
+  cc.revealed=k+1;saveClass(RV.cid);
+  sl.forEach(x=>{x.classList.remove('open');x.classList.add('done')});
+  const done=cc.revealed>=m;
+  $('#rv-cnt').textContent=`เปิดแล้ว ${cc.revealed}/${m} คู่`;
+  $('#rv-listw').innerHTML=rvList(cc,k);
+  setActs();
+  const st=$('#stage');if(st&&done){st.removeAttribute('id');st.style.cursor='default'}
+  const fb=$('#rv-view');if(fb)fb.focus();
+  RV.busy=false;
+}
+
+
+
+function medalsOf(c){
+  const rounds=derive(c);if(!rounds.length||rounds[0].some(M=>M.hid))return null;
+  const R=rounds.length,F=rounds[R-1][0];
+  return{gold:F.ws!==null?F.w:null,silver:loserOf(F),bronze:R>=2?rounds[R-2].map(M=>M.bye?null:loserOf(M)):[],R,rounds};
+}
+function statusOf(c){
+  const rounds=derive(c);if(!rounds.length)return['ยังไม่จับสาย',''];
+  if(rounds[0].some(M=>M.hid))return['กำลังเปิดสาย',''];
+  const all=rounds.flat().filter(M=>!M.bye),d=all.filter(M=>M.ws!==null).length;
+  return d===all.length?['จบการแข่งขัน','fin']:[`แข่งแล้ว ${d}/${all.length} คู่`,''];
+}
+const MC={g:['#f6c93a','#b8860b','เหรียญทอง'],s:['#e6ebf2','#8a96a8','เหรียญเงิน'],b:['#eaa066','#9c5a26','เหรียญทองแดง']};
+function medalIco(k,sz){sz=sz||22;const C=MC[k];return `<svg class="mic" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 1h4.2l2.2 7.5H8.7z" fill="#2f6fe0"/><path d="M13.3 1h4.2l-2.4 7.5h-4.2z" fill="#e23a45"/><circle cx="12" cy="15.5" r="7.3" fill="${C[0]}" stroke="${C[1]}" stroke-width="1.4"/><circle cx="12" cy="15.5" r="4.3" fill="none" stroke="${C[1]}" stroke-width="1"/></svg>`}
+function gloveIco(sz){sz=sz||20;return `<svg class="mic" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5A6.5 6.5 0 0 1 11.5 4h2.5a5.5 5.5 0 0 1 5.5 5.5V13a4 4 0 0 1-4 4H8.5A3.5 3.5 0 0 1 5 13.5z" fill="#e23a45"/><path d="M5.2 11.5a3.2 3.2 0 0 1 3.3-3" stroke="#a61c26" stroke-width="1.4" fill="none" stroke-linecap="round"/><rect x="7.5" y="17" width="10" height="4.5" rx="1.2" fill="#fff" stroke="#e23a45" stroke-width="1.2"/></svg>`}
+function noIco(k,sz){sz=sz||22;return k==='live'?`<svg class="mic" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="var(--org)" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="var(--org)"/></svg>`:`<svg class="mic" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="var(--mute)" stroke-width="2"/><path d="M8 12h8" stroke="var(--mute)" stroke-width="2" stroke-linecap="round"/></svg>`}
+function pw(v,mini){return v?`<div class="pw">${logo(v.s,mini?56:92)}<b>${esc(main(v))}</b>${sub(v)?`<span>${esc(sub(v))}</span>`:''}</div>`:'<div class="pw no">รอผล</div>'}
+function podiumHtml(c,mini){
+  const md=medalsOf(c);if(!md)return `<div class="empty">${esc(c.name)}: ${statusOf(c)[0]}</div>`;
+  const brN=md.R>=2?md.bronze.length:0;
+  return `<div class="podium${mini?' mini':''}">
+    <div class="pcol p2"><div class="who">${pw(md.silver,mini)}</div><div class="step"><b>2</b><span>เหรียญเงิน</span></div></div>
+    <div class="pcol p1"><div class="who">${pw(md.gold,mini)}</div><div class="step"><b>1</b><span>เหรียญทอง</span></div></div>
+    <div class="pcol p3"><div class="who">${brN?md.bronze.map(v=>pw(v,mini)).join(''):'<div class="pw no">ไม่มี</div>'}</div><div class="step"><b>3</b><span>เหรียญทองแดง</span></div></div>
+  </div>`;
+}
+function renderSummary(){
+  const L=sortedClasses(),sel=$('#sm-sel');
+  sel.innerHTML=L.length?`<option value="__all" ${smAll?'selected':''}>ทุกรุ่น (แสดงทั้งหมด)</option>`+L.map(([id,c])=>`<option value="${esc(id)}" ${!smAll&&id===cur?'selected':''}>${esc(c.name)}</option>`).join(''):'<option>ยังไม่มีรุ่น</option>';sel.disabled=!L.length;
+  const c=S.classes[cur];
+  if(!c)$('#sm-pod').innerHTML='<div class="empty">ยังไม่มีรุ่นการแข่งขัน</div>';
+  else if(smAll)$('#sm-pod').innerHTML=`<div class="pgrid">${L.map(([id,c])=>`<div class="pbox"><b class="kan">${esc(c.name)}</b>${podiumHtml(c,true)}<p class="hint" style="text-align:center;margin:4px 0 0">${statusOf(c)[0]}</p></div>`).join('')}</div>`;
+  else $('#sm-pod').innerHTML=podiumHtml(c)+`<p class="hint" style="text-align:center">${esc(c.name)} · ${statusOf(c)[0]}${c.upd?' · อัปเดต '+fmt(c.upd):''}</p>`;
+  const row=(k,v)=>`<div class="mr">${medalIco(k,20)}${v?logo(v.s,24)+`<span>${esc(main(v))}${sub(v)?` <small>${esc(sub(v))}</small>`:''}</span>`:'<span class="no">รอผล</span>'}</div>`;
+  $('#sm-list').innerHTML=L.length?L.map(([id,c])=>{const m=medalsOf(c),[st,cl]=statusOf(c);
+    return `<button class="ccard ${id===cur&&!smAll?'on':''}" data-c="${esc(id)}"><div class="hd"><b>${esc(c.name)}</b><span class="stt ${cl}">${st}</span></div>${m?row('g',m.gold)+row('s',m.silver)+m.bronze.map(v=>row('b',v)).join(''):''}</button>`}).join(''):'<div class="empty">ยังไม่มีรุ่น</div>';
+  const T={},ent=new Set();
+  L.forEach(([,c])=>(c.entries||[]).forEach(e=>{if(S.schools[e.s])ent.add(e.s)}));
+  (ent.size?[...ent]:Object.keys(S.schools)).forEach(sid=>T[sid]={g:0,s:0,b:0,w:0,n:0});
+  L.forEach(([,c])=>{(c.entries||[]).forEach(e=>{if(T[e.s])T[e.s].n++});
+    const m=medalsOf(c);if(!m)return;
+    const add=(v,k)=>{if(v&&T[v.s])T[v.s][k]++};add(m.gold,'g');add(m.silver,'s');m.bronze.forEach(v=>add(v,'b'));
+    m.rounds.flat().forEach(M=>{if(!M.bye&&M.ws!==null&&M.w&&T[M.w.s])T[M.w.s].w++})});
+  const pt=t=>t.g*3+t.s*2+t.b;
+  const key=t=>smSort==='point'?[pt(t),t.g,t.s,t.b,t.w]:[t.g,t.s,t.b,pt(t),t.w];
+  const cmp=(x,y)=>{const a=key(x),b=key(y);for(let i=0;i<a.length;i++)if(a[i]!==b[i])return b[i]-a[i];return 0};
+  const rows=Object.entries(T).sort((a,b)=>cmp(a[1],b[1])||sname(a[0]).localeCompare(sname(b[0]),'th'));
+  let rk=0;rows.forEach(([,t],i)=>{t.rk=i&&!cmp(t,rows[i-1][1])?rows[i-1][1].rk:i+1});
+  document.querySelectorAll('[data-sort]').forEach(b=>{b.classList.toggle('on',b.dataset.sort===smSort);b.setAttribute('aria-pressed',b.dataset.sort===smSort)});
+  const nz=n=>n?`<span class="cnt">${n}</span>`:'<span class="z">0</span>';
+  $('#sm-tally').innerHTML=rows.length?`<table class="tally"><thead><tr><th>อันดับ</th><th class="sc">โรงเรียน (แตะเพื่อดูผลรายรุ่น)</th><th>ลงแข่ง</th><th>${gloveIco(18)} ชนะ</th><th>${medalIco('g',18)} ทอง</th><th>${medalIco('s',18)} เงิน</th><th>${medalIco('b',18)} ทองแดง</th><th>คะแนน</th></tr></thead><tbody>${rows.map(([sid,t])=>`<tr class="${t.rk===1&&(t.g+t.s+t.b)?'top1':''}"><td class="rk">${t.rk}</td><td class="sc"><button class="slink" data-school="${esc(sid)}">${logo(sid,30)}<span>${esc(sname(sid))}</span></button></td><td>${t.n} รุ่น</td><td>${nz(t.w)}</td><td>${nz(t.g)}</td><td>${nz(t.s)}</td><td>${nz(t.b)}</td><td class="t">${pt(t)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">ยังไม่มีโรงเรียน</div>';
+  renderSchool();
+}
+
+
+function schoolResults(sid){
+  const out=[];
+  sortedClasses().forEach(([cid,c])=>{
+    const e=(c.entries||[]).find(x=>x.s===sid);
+    const inSlots=(c.slots||[]).some(v=>v&&v.s===sid);
+    if(!e&&!inSlots)return;
+    const n=e?e.n:((c.slots||[]).find(v=>v&&v.s===sid)||{}).n||'';
+    let k='nd',label='ยังไม่จับสาย',ord=6;
+    const rounds=derive(c);
+    if(rounds.length&&!inSlots){k='nd';label='ยังไม่ได้อยู่ในสาย';ord=6}
+    else if(rounds.length&&rounds[0].some(M=>M.hid)){k='nd';label='กำลังเปิดสาย';ord=5}
+    else if(rounds.length){
+      const md=medalsOf(c);
+      if(md.gold&&md.gold.s===sid){k='g';ord=0}
+      else if(md.silver&&md.silver.s===sid){k='s';ord=1}
+      else if(md.bronze.some(v=>v&&v.s===sid)){k='b';ord=2}
+      else{
+        let last=null;rounds.forEach(rd=>rd.forEach(M=>{if((M.a&&M.a.s===sid)||(M.b&&M.b.s===sid))last=M}));
+        if(last&&last.ws===null){k='live';label='ยังแข่งอยู่ · '+roundName(rounds[last.r].length);ord=3}
+        else if(last){k='out';label='ไม่ได้เหรียญ · ตกรอบ'+roundName(rounds[last.r].length).replace(/^รอบ/,'');ord=4}
+      }
+      if(MC[k])label=MC[k][2];
+    }
+    out.push({cid,c,n,k,label,ord});
+  });
+  return out.sort((a,b)=>a.ord-b.ord||(a.c.order||0)-(b.c.order||0));
+}
+function renderSchool(){
+  const el=$('#sd');if(!smSchool||!S.schools[smSchool]){el.hidden=true;el.innerHTML='';document.body.style.overflow='';return}
+  const sid=smSchool,R=schoolResults(sid),cnt=k=>R.filter(r=>r.k===k).length;
+  el.hidden=false;document.body.style.overflow='hidden';
+  el.innerHTML=`<div class="sd-in" role="dialog" aria-modal="true" aria-label="ผลของ ${esc(sname(sid))}">
+    <div class="sd-top">${logo(sid,72)}<div class="sd-h"><h2>${esc(sname(sid))}</h2><div class="sd-m"><span>${medalIco('g',22)}${cnt('g')}</span><span>${medalIco('s',22)}${cnt('s')}</span><span>${medalIco('b',22)}${cnt('b')}</span><span class="hint" style="margin:0">ลงแข่ง ${R.length} รุ่น</span></div></div><button class="btn sm" id="sd-close" aria-label="ปิด">ปิด</button></div>
+    ${R.length?`<div class="sd-grid">${R.map(r=>`<div class="rbox k-${r.k}"><div class="rb-c">${esc(r.c.name)}</div><div class="rb-a">${MC[r.k]?medalIco(r.k,44):noIco(r.k==='live'?'live':'no',36)}<b>${esc(r.label)}</b></div><div class="rb-p">${logo(sid,28)}<div><b>${esc(r.n||'ไม่ระบุชื่อนักกีฬา')}</b><span>${esc(sname(sid))}</span></div></div></div>`).join('')}</div>`:'<div class="empty">โรงเรียนนี้ยังไม่ได้ลงแข่งรุ่นใด</div>'}
+  </div>`;
+}
+
+function backupJSON(){return JSON.stringify({app:'korat-boxing',version:1,at:Date.now(),schools:S.schools,classes:S.classes})}
+function importBackup(txt){
+  let d;try{d=JSON.parse(txt)}catch(e){toast('ข้อมูลไม่ใช่ JSON ที่ถูกต้อง');return}
+  if(!d||typeof d!=='object'||typeof d.schools!=='object'||typeof d.classes!=='object'){toast('ไม่พบข้อมูลโรงเรียนหรือรุ่นในข้อมูลสำรอง');return}
+  const ok=k=>/^[A-Za-z0-9_.~:@+-]{1,100}$/.test(k);let ns=0,nc=0;
+  Object.entries(d.schools).forEach(([id,v])=>{if(ok(id)&&v&&typeof v.name==='string'){S.schools[id]={name:v.name,logo:typeof v.logo==='string'?v.logo:''};put('schools/'+id,S.schools[id]);ns++}});
+  Object.entries(d.classes).forEach(([id,v])=>{if(ok(id)&&v&&typeof v.name==='string'){S.classes[id]=JSON.parse(JSON.stringify(v));put('classes/'+id,S.classes[id]);nc++}});
+  lastCls=null;render();toast(`นำเข้าข้อมูลสำรองแล้ว: โรงเรียน ${ns} แห่ง · ${nc} รุ่น`);
+}
+function startReveal(ids){AR={queue:ids.slice(),tok:0,paused:false,cracking:null};cur=ids[0];lastCls=null;if(location.hash!=='#bracket')location.hash='#bracket';render();arLoop(AR.tok=Math.random())}
+async function arLoop(tok){
+  const alive=()=>AR&&AR.tok===tok&&!AR.paused;
+  await wait(1200);
+  while(alive()){
+    const id=AR.queue[0],c=S.classes[id];
+    if(!c||!(c.slots||[]).length){AR.queue.shift();if(!AR.queue.length)break;continue}
+    const m=c.slots.length/2,k=c.revealed==null?m:c.revealed;
+    if(k>=m){AR.queue.shift();if(!AR.queue.length)break;const nx=S.classes[AR.queue[0]];toast('ครบรุ่น '+c.name+(nx?' · ต่อไป '+nx.name:''));await wait(2200);if(!alive())break;cur=AR.queue[0];render();window.scrollTo({top:0,behavior:RM.matches?'auto':'smooth'});await wait(1200);continue}
+    if(cur!==id){cur=id;render()}
+    if(page()!=='bracket'){location.hash='#bracket';await wait(300)}
+    AR.cracking=id+'|'+k;render();
+    const el=document.querySelector(`#bk-body .m[data-i="${k}"]`);if(el)el.scrollIntoView({block:'center',inline:'center',behavior:RM.matches?'auto':'smooth'});
+    await wait(1700);
+    if(!AR)break;
+    if(AR.tok!==tok){AR.cracking=null;render();break}
+    AR.cracking=null;const cc=S.classes[id];if(!cc)continue;cc.revealed=k+1;saveClass(id);
+    await wait(1500);
+  }
+  if(AR&&AR.tok===tok&&!AR.paused&&!AR.queue.length){AR=null;render();toast('เปิดสายครบทุกรุ่นแล้ว')}
+}
+function arBar(){
+  const el=$('#arbar');const c=AR&&S.classes[AR.queue[0]];
+  if(isView()||!c||!(c.slots||[]).length){el.hidden=true;return}
+  const m=c.slots.length/2,k=c.revealed==null?m:c.revealed;el.hidden=false;
+  el.innerHTML=`<span><b class="kan">กำลังเปิดสาย</b> ${esc(c.name)} · ${Math.min(k,m)}/${m} คู่${AR.queue.length>1?` · เหลืออีก ${AR.queue.length-1} รุ่น`:''}</span><span class="row">${AR.paused?'<button class="btn sm pri" id="ar-play">เปิดต่อ</button>':'<button class="btn sm" id="ar-pause">หยุดชั่วคราว</button>'}<button class="btn sm" id="ar-skip">ข้ามไปเปิดทั้งหมด</button></span>`;
+}
+
+let IMP=null;const VIEW_URL=new URL('viewer.html',location.href).href;
+function loadXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/xlsx.full.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+const nrm=x=>String(x||'').replace(/\s+/g,' ').trim().toLowerCase();
+function buildImport(rows){
+  rows=rows.map(r=>(r||[]).map(x=>String(x??'').replace(/\s+/g,' ').trim())).filter(r=>r.some(Boolean));
+  let si=0,ni=1,ci=2,start=0;const h=rows[0]||[];
+  if(h.some(x=>/^(ชื่อ\s*)?(รุ่น|รุ่นการแข่งขัน|รุ่นน้ำหนัก|โรงเรียน|สังกัด|นักกีฬา|นักมวย)$|^ชื่อ\s*-?\s*(นาม)?สกุล$|^(class|school|name|weight)$/i.test(x))){
+    start=1;const f=re=>h.findIndex(x=>re.test(x));
+    const a=f(/รุ่น|class|weight/i),b=f(/โรงเรียน|สังกัด|school/i),c=f(/นักกีฬา|นักมวย|athlete|boxer|ชื่อ-?สกุล|ชื่อ\s*-\s*นามสกุล/i);
+    if(a>=0)ci=a;if(b>=0)si=b;if(c>=0&&c!==a&&c!==b)ni=c;
+  }
+  const G=new Map(),warn=[];
+  rows.slice(start).forEach((r,i)=>{
+    const cn=r[ci]||'',sn=r[si]||'',n=r[ni]||'',ln=i+start+1;
+    if(!cn||!sn){warn.push(`แถว ${ln}: ไม่มีชื่อรุ่นหรือชื่อโรงเรียน จึงข้ามไป`);return}
+    const k=nrm(cn);if(!G.has(k))G.set(k,{name:cn,list:[],seen:new Set()});
+    const g=G.get(k);
+    if(g.seen.has(nrm(sn))){warn.push(`แถว ${ln}: ${sn} ซ้ำในรุ่น ${cn} (1 โรงเรียนลงได้ 1 คนต่อรุ่น) ใช้รายชื่อแรก`);return}
+    g.seen.add(nrm(sn));g.list.push({sn,n});
+  });
+  const groups=[...G.values()];
+  if(groups.some(g=>g.list.length>64))warn.push('มีรุ่นที่เกิน 64 โรงเรียน จะสุ่มรุ่นนั้นไม่ได้');
+  return{groups,warn};
+}
+function showImport(res){
+  IMP=res;const box=$('#im-prev');
+  if(!res.groups.length){box.innerHTML=`<div class="imbox"><b>ไม่พบข้อมูลที่ใช้ได้</b><ul class="imwarn">${res.warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p class="hint" style="margin:0">ตรวจว่ามี 3 คอลัมน์เรียงเป็น: โรงเรียน, ชื่อ-สกุล, รุ่น</p></div>`;return}
+  const newS=new Set();let rowsN=0;
+  res.groups.forEach(g=>g.list.forEach(x=>{rowsN++;if(!findSchool(x.sn))newS.add(nrm(x.sn))}));
+  const exC=g=>Object.values(S.classes).find(c=>nrm(c.name)===nrm(g.name));
+  box.innerHTML=`<div class="imbox"><b class="kan" style="font-size:17px">ตรวจสอบก่อนนำเข้า: ${res.groups.length} รุ่น · ${rowsN} รายชื่อ · โรงเรียนใหม่ ${newS.size} แห่ง</b>
+    ${res.warn.length?`<ul class="imwarn">${res.warn.slice(0,12).map(w=>`<li>${esc(w)}</li>`).join('')}${res.warn.length>12?`<li>และอีก ${res.warn.length-12} รายการ</li>`:''}</ul>`:''}
+    ${res.groups.map(g=>{const ex=exC(g);return `<div class="cls"><b>${esc(g.name)}<span class="tag ${ex?'':'new'}">${ex?'แทนที่รายชื่อเดิม'+((ex.slots||[]).length?' (จับสายแล้ว ต้องสุ่มใหม่)':''):'รุ่นใหม่'}</span></b><span>${g.list.map(x=>esc(x.sn)+(x.n?' ('+esc(x.n)+')':'')).join(' · ')}</span></div>`}).join('')}
+    <p class="hint" style="margin:0">รุ่นที่มีอยู่แล้วจะถูกแทนที่ด้วยรายชื่อจากไฟล์ รุ่นที่ไม่อยู่ในไฟล์จะไม่ถูกแตะ</p>
+    <div class="row"><button class="btn pri" id="im-go">นำเข้าข้อมูล</button><button class="btn" id="im-cancel">ยกเลิก</button></div></div>`;
+}
+function applyImport(){
+  if(!IMP)return;let k=0,ns=0,nc=0;
+  IMP.groups.forEach(g=>{
+    const ents=g.list.map(x=>{let sid=findSchool(x.sn);if(!sid){sid='s'+uid()+(k++);S.schools[sid]={name:x.sn,logo:''};put('schools/'+sid,S.schools[sid]);ns++}return{s:sid,n:x.n}});
+    let cid=Object.keys(S.classes).find(id=>nrm(S.classes[id].name)===nrm(g.name));
+    if(!cid){cid='c'+uid()+(k++);S.classes[cid]={name:g.name,order:Date.now()+k,entries:[],slots:[],win:{},how:{}};nc++}
+    S.classes[cid].entries=ents;put('classes/'+cid,S.classes[cid]);
+  });
+  toast(`นำเข้าแล้ว ${IMP.groups.length} รุ่น (รุ่นใหม่ ${nc}) · โรงเรียนใหม่ ${ns} แห่ง`);
+  IMP=null;$('#im-prev').innerHTML='';$('#im-paste').value='';lastCls=null;render();
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#stage')){if(RV&&!RV.auto)revealNext();return}
+  const t=e.target.closest('button,a');if(!t)return;
+  if(t.dataset.c){cur=t.dataset.c;smAll=false;lastCls=null;render();return}
+  if(t.id==='dr-addc'){const n=$('#dr-newc').value.trim();if(!n){toast('พิมพ์ชื่อรุ่นก่อน');$('#dr-newc').focus();return}
+    const id='c'+uid();S.classes[id]={name:n,order:Date.now(),entries:sortedSchools().map(([sid])=>({s:sid,n:''})),slots:[],win:{},how:{}};$('#dr-newc').value='';cur=id;saveClass(id);return}
+  if(t.id==='dr-delc'){arm(t,()=>{delete S.classes[cur];drop('classes/'+cur);cur=null;render()});return}
+  if(t.id==='dr-pall'||t.id==='dr-pnone'){const c=S.classes[cur],old={};(c.entries||[]).forEach(e=>old[e.s]=e);c.entries=t.id==='dr-pall'?sortedSchools().map(([sid])=>old[sid]||{s:sid,n:''}):[];lastCls=null;saveClass(cur);return}
+  if(t.id==='vm-copy'){(async()=>{try{await navigator.clipboard.writeText(VIEW_URL);toast('คัดลอกลิงก์ผู้ชมแล้ว ส่งให้ผู้ชมได้เลย')}catch(e){toast('คัดลอกไม่ได้ ลิงก์คือ '+VIEW_URL)}})();return}
+  if(t.id==='bk-export'){const j=backupJSON();(async()=>{try{await navigator.clipboard.writeText(j);toast('คัดลอกข้อมูลสำรองแล้ว ('+Math.round(j.length/1024)+' KB)')}catch(e){$('#bk-text').value=j;toast('คัดลอกอัตโนมัติไม่ได้ ข้อมูลอยู่ในช่องด้านล่าง ให้คัดลอกเอง')}})();return}
+  if(t.id==='bk-import'){const v=$('#bk-text').value.trim();if(!v){toast('วางข้อมูลสำรองก่อน');return}arm(t,()=>{importBackup(v);$('#bk-text').value=''});return}
+  if(t.id==='im-check'){const v=$('#im-paste').value;if(!v.trim()){toast('วางข้อมูลจาก Excel ก่อน');return}showImport(buildImport(v.split(/\r?\n/).map(l=>l.split('\t').length>1?l.split('\t'):l.split(','))));return}
+  if(t.id==='im-go'){applyImport();return}
+  if(t.id==='im-cancel'){IMP=null;$('#im-prev').innerHTML='';return}
+  if(t.id==='im-copy'){(async()=>{try{await navigator.clipboard.writeText('โรงเรียน\tชื่อ-สกุล\tรุ่น\nโรงเรียนบ้านหนองบัว\tด.ช.สมชาย ใจดี\tชาย 48 กก.');toast('คัดลอกแล้ว วางในช่อง A1 ของ Excel ได้เลย')}catch(e){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}})();return}
+  if(t.dataset.school){smSchool=t.dataset.school;renderSchool();const b=$('#sd-close');if(b)b.focus();return}
+  if(t.id==='sd-close'){smSchool=null;renderSchool();return}
+  if(t.dataset.sort){smSort=t.dataset.sort;render();return}
+  if(t.dataset.resume){startReveal([t.dataset.resume]);return}
+  if(t.dataset.drawc){
+    const id=t.dataset.drawc,c=S.classes[id],go=()=>{if(drawClass(id)){startReveal([id])}else toast('ต้องมีอย่างน้อย 2 และไม่เกิน 64 โรงเรียน')};
+    if(Object.keys(c.win||{}).length||(c.slots||[]).length)arm(t,go);else go();return}
+  if(t.id==='dr-all'){
+    const ids=sortedClasses().filter(([,c])=>(c.entries||[]).filter(e=>S.schools[e.s]).length>=2).map(([id])=>id);
+    if(!ids.length){toast('ยังไม่มีรุ่นที่มีโรงเรียนครบ 2 โรงเรียน');return}
+    const go=()=>{const done=ids.filter(drawClass);render();toast(`สุ่มจับสายแล้ว ${done.length} รุ่น`);if(done.length)startReveal(done)};
+    if(ids.some(id=>Object.keys(S.classes[id].win||{}).length||(S.classes[id].slots||[]).length))arm(t,go);else go();return}
+  if(t.id==='dr-adds'){
+    const names=$('#dr-news').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!names.length){toast('พิมพ์ชื่อโรงเรียนก่อน');return}
+    let add=0;const ids=[];
+    for(const n of names){if(findSchool(n))continue;const id='s'+uid()+add;S.schools[id]={name:n,logo:''};ids.push(id);add++;put('schools/'+id,S.schools[id])}
+    if(add)Object.entries(S.classes).forEach(([cid,c])=>{if(!(c.slots||[]).length){c.entries=(c.entries||[]).concat(ids.map(sid=>({s:sid,n:''})));put('classes/'+cid,c)}});
+    $('#dr-news').value='';lastCls=null;render();toast(add?`เพิ่ม ${add} โรงเรียน`+(names.length>add?` (ข้ามชื่อซ้ำ ${names.length-add})`:''):'มีโรงเรียนเหล่านี้อยู่แล้ว');return}
+  if(t.dataset.unlogo){const s=S.schools[t.dataset.unlogo];s.logo='';saveSchool(t.dataset.unlogo);return}
+  if(t.dataset.dels){const id=t.dataset.dels;arm(t,()=>{delete S.schools[id];drop('schools/'+id);Object.entries(S.classes).forEach(([cid,c])=>{if((c.entries||[]).some(e=>e.s===id)){c.entries=c.entries.filter(e=>e.s!==id);put('classes/'+cid,c)}});lastCls=null;render()});return}
+  if(t.id==='dr-resume'){startReveal([cur]);return}
+  if(t.id==='ar-pause'){AR.paused=true;AR.tok=0;arBar();return}
+  if(t.id==='ar-play'){AR.paused=false;arLoop(AR.tok=Math.random());arBar();return}
+  if(t.id==='ar-skip'){const q=AR.queue;AR=null;q.forEach(id=>{const c=S.classes[id];if(c&&c.slots&&c.slots.length&&c.revealed!=null&&c.revealed<c.slots.length/2){c.revealed=c.slots.length/2;put('classes/'+id,c)}});render();return}
+  if(t.id==='rv-next'){revealNext();return}
+  if(t.id==='rv-skip'){skipAll();return}
+  if(t.id==='rv-pause'){RV.auto=false;RV.tok=0;setActs();toast('หยุดหลังคู่นี้');return}
+  if(t.id==='rv-play'){RV.auto=true;setActs();autoRun();return}
+  if(t.id==='rv-nextc'){nextClass();return}
+  if(t.id==='rv-close'){closeReveal();return}
+  if(t.id==='rv-view'){const id=RV&&RV.cid;closeReveal();if(id)cur=id;location.hash='#bracket';render();return}
+  if(t.dataset.k){setWin(t.dataset.k,+t.dataset.s);return}
+  if(t.id==='rs-clear'){arm(t,()=>{const c=S.classes[cur];c.win={};c.how={};saveClass(cur)});return}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='dr-cname'){const v=t.value.trim();if(v){S.classes[cur].name=v;t.blur();saveClass(cur)}}
+  else if(t.dataset.pick){const c=S.classes[cur],id=t.dataset.pick;c.entries=(c.entries||[]).filter(e=>e.s!==id);if(t.checked)c.entries.push({s:id,n:''});const ord=Object.fromEntries(sortedSchools().map(([sid],i)=>[sid,i]));c.entries.sort((x,y)=>(ord[x.s]??1e9)-(ord[y.s]??1e9));lastCls=null;saveClass(cur)}
+  else if(t.dataset.bn){const c=S.classes[cur],en=(c.entries||[]).find(x=>x.s===t.dataset.bn);if(en){en.n=t.value.trim();t.blur();saveClass(cur)}}
+  else if(t.dataset.sn){const v=t.value.trim(),id=t.dataset.sn;if(v&&S.schools[id]){S.schools[id].name=v;t.blur();lastCls=null;saveSchool(id)}}
+  else if(t.dataset.logo){const id=t.dataset.logo;try{const d=await readLogo(t.files[0]);if(d.length>200000){toast('ภาพใหญ่เกินไป');return}S.schools[id].logo=d;lastCls=null;saveSchool(id);toast('อัปโหลดตราแล้ว')}catch(err){toast('อ่านไฟล์ภาพไม่ได้ ลองไฟล์ PNG หรือ JPG')}}
+  else if(t.id==='bk-file'){const f=t.files[0];t.value='';if(f)$('#bk-text').value=await f.text()}
+  else if(t.id==='im-file'){const f=t.files[0];t.value='';if(!f)return;
+    try{let rows;
+      if(/\.csv$/i.test(f.name)){const txt=await f.text();rows=txt.split(/\r?\n/).map(l=>l.split(l.includes('\t')?'\t':','))}
+      else{toast('กำลังอ่านไฟล์…');await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''})}
+      showImport(buildImport(rows));
+    }catch(err){toast('อ่านไฟล์ไม่ได้ ลองบันทึกเป็น .xlsx หรือ .csv แล้วเลือกใหม่')}}
+  else if(t.dataset.how){const c=S.classes[cur];c.how=c.how||{};if(t.value)c.how[t.dataset.how]=t.value;else delete c.how[t.dataset.how];saveClass(cur)}
+  else if(t.id==='sm-sel'){if(t.value==='__all')smAll=true;else{smAll=false;cur=t.value}render()}
+  else if(t.id==='dr-sel'||t.id==='rs-sel'||t.id==='bk-sel'){cur=t.value;lastCls=null;render()}
+  else if(t.id==='rs-open'){onlyOpen=t.checked;render()}
+});
+document.addEventListener('keydown',e=>{if(smSchool&&e.key==='Escape'){smSchool=null;renderSchool();return}if(RV){if(e.key==='Escape')closeReveal();else if(e.key===' '&&e.target.tagName!=='BUTTON'&&!RV.auto){e.preventDefault();revealNext()}return}if(e.key==='Enter'&&e.target.id==='dr-newc')$('#dr-addc').click();if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.bn)e.target.blur()});
+window.addEventListener('hashchange',render);
+
+function local(){mode='local';try{const d=JSON.parse(localStorage.getItem(LK));if(d&&d.classes)S=d}catch(e){}render()}
+render();
+(function(){
+  const cfg=window.FIREBASE_CONFIG;
+  if(!cfg||!cfg.projectId||!window.firebase){local();if(window.VIEWER_ONLY)canWrite=false;render();return}
+  try{firebase.initializeApp(cfg);db=firebase.firestore();try{db.settings({ignoreUndefinedProperties:true})}catch(e){}fbAuth=firebase.auth()}catch(e){console.error(e);local();return}
+  canWrite=false;
+  fbAuth.onAuthStateChanged(u=>{authUser=u;canWrite=!!u&&!window.VIEWER_ONLY;lastCls=null;render()});
+  const got={s:0,c:0},tm=setTimeout(()=>{if(mode==='loading'){mode='slow';render()}},10000);
+  const ready=k=>{got[k]=1;if(got.s&&got.c){clearTimeout(tm);mode='live'}render()};
+  const fail=e=>{console.error(e);clearTimeout(tm);mode='slow';render()};
+  const cl=x=>JSON.parse(JSON.stringify(x));
+  db.collection('schools').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.schools=o;ready('s')},fail);
+  db.collection('classes').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.classes=o;ready('c')},fail);
+})();
+function showLogin(){
+  const el=$('#sd');el.hidden=false;document.body.style.overflow='hidden';
+  el.innerHTML=`<form class="sd-in" id="lg-form" style="max-width:420px;display:grid;gap:12px"><h2 style="margin:0">เข้าสู่ระบบผู้ดูแล</h2>
+    <div><label class="f" for="lg-email">อีเมล</label><input type="text" id="lg-email" autocomplete="username" inputmode="email"></div>
+    <div><label class="f" for="lg-pass">รหัสผ่าน</label><input type="password" id="lg-pass" autocomplete="current-password" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px"></div>
+    <p class="err" id="lg-err" style="color:var(--red);font-size:14px;margin:0;min-height:1em"></p>
+    <div class="row"><button class="btn pri" type="submit">เข้าสู่ระบบ</button><button class="btn" type="button" id="lg-cancel">ยกเลิก</button></div></form>`;
+  $('#lg-email').focus();
+  $('#lg-form').addEventListener('submit',async ev=>{ev.preventDefault();const em=$('#lg-email').value.trim(),pw=$('#lg-pass').value;
+    if(!em||!pw){$('#lg-err').textContent='กรอกอีเมลและรหัสผ่าน';return}
+    try{await fbAuth.signInWithEmailAndPassword(em,pw);closeLogin();toast('เข้าสู่ระบบแล้ว')}catch(err){$('#lg-err').textContent='เข้าสู่ระบบไม่สำเร็จ ตรวจอีเมลและรหัสผ่าน'}});
+}
+function closeLogin(){const el=$('#sd');el.hidden=true;el.innerHTML='';document.body.style.overflow=''}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='auth-btn'){if(!fbAuth)return;if(authUser){fbAuth.signOut();toast('ออกจากระบบแล้ว')}else showLogin()}
+  if(t.id==='lg-cancel')closeLogin();});
+
+}

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>การแข่งขันมวยสากลสมัครเล่น Korat Secondary School Games 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: official ringside draw sheet, clear and sporty
+   IDEA: the tournament board beside the ring, one tab per desk (board, draw table, results table)
+   PICTURE: the live bracket with school crests in every corner slot
+   COLOUR and TYPE: red corner, blue corner, gold champion; Kanit + IBM Plex Sans Thai
+   LAYOUT: sticky tab bar, each page a full-width working surface */
+:root{color-scheme:light dark;--bg:light-dark(#f2f5fb,#0b1222);--card:light-dark(#fff,#121b30);--ink:light-dark(#0e1a33,#eaf0fb);--mute:light-dark(#5b6880,#97a3ba);--line:light-dark(#d3dbea,#26324d);--navy:#0b2f73;--org:light-dark(#e2700a,#ff9a3c);--red:light-dark(#cf2e39,#ff5c66);--blue:light-dark(#1f5ec4,#5d97ff);--gold:light-dark(#a8830f,#e8c44f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.kan{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-weight:500}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navy);color:#fff;padding:16px max(4vw,16px) 0;border-bottom:5px solid #f28a1a}
+.top .in{max-width:1440px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:clamp(10px,2vw,18px)}
+.logos{display:flex;gap:8px;flex:none}
+.logos{align-items:center}.logos img{width:clamp(56px,8vw,88px);height:clamp(56px,8vw,88px);object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.logos img.box{width:clamp(70px,10vw,112px);height:clamp(70px,10vw,112px)}
+.top h1{margin:0;font-size:clamp(22px,3.4vw,34px);line-height:1.12;text-wrap:balance}
+.top .l2{margin:2px 0 0;font:400 clamp(14px,1.8vw,18px)/1.35 Kanit,sans-serif;opacity:.92}
+.top .l3{margin:1px 0 0;font:500 clamp(13px,1.5vw,16px)/1.3 Kanit,sans-serif;color:#ffa73d}
+.top .st{font-size:13px;opacity:.7;margin:10px 0 10px}
+@media(max-width:520px){.brand{flex-wrap:wrap}}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;color:inherit;padding:12px 18px;min-height:44px;border-radius:10px 10px 0 0;font:500 16px Kanit,sans-serif;opacity:.7}
+nav a.on{background:#f28a1a;color:#fff;opacity:1}
+nav a:hover{opacity:1}
+nav .vmc{flex:none;min-height:44px;padding:0 16px;border-radius:10px 10px 0 0;border:1px solid rgba(255,255,255,.35);border-bottom:0;background:#f28a1a;color:#fff;font:500 15px Kanit,sans-serif;cursor:pointer;margin-left:6px}
+nav a.vm{margin-left:auto;opacity:1;border:1px solid rgba(255,255,255,.35);border-bottom:0;font-size:15px}
+.vbadge{display:inline-block;background:#f28a1a;color:#fff;border-radius:999px;padding:1px 10px;font-size:12px;margin-right:6px}
+main{max-width:1440px;margin:0 auto;padding:20px max(4vw,16px) 64px}
+.pg{display:none}.pg.on{display:block}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;white-space:nowrap}
+.chip small{color:var(--mute);font-weight:400;margin-left:4px}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip.on small{color:inherit;opacity:.7}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{margin:0 0 12px;font-size:19px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--org);border-color:var(--org);color:#fff}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn.warn{color:var(--red)}
+.btn[data-armed]{background:var(--red);color:#fff;border-color:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.lg{border-radius:50%;object-fit:contain;flex:none;background:#fff;border:1px solid var(--line)}
+.ini{display:inline-grid;place-items:center;font-family:Kanit,sans-serif;font-weight:500;background:light-dark(hsl(var(--h) 50% 90%),hsl(var(--h) 28% 28%));color:light-dark(hsl(var(--h) 55% 26%),hsl(var(--h) 60% 86%));border:0}
+#toast{z-index:60;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+<header class="top">
+  <div class="in">
+    <div class="brand">
+      <div class="logos"><img src="logos/event.webp" alt="ตรามหกรรมกีฬานักเรียนมัธยมศึกษา จังหวัดนครราชสีมา 2569"><img class="box" src="logos/boxing.webp" alt="ตราการแข่งขันมวยสากลสมัครเล่น"><img src="logos/school.webp" alt="ตราโรงเรียนหนองบุญมากประสงค์วิทยา"></div>
+      <div><h1>การแข่งขันมวยสากลสมัครเล่น</h1><p class="l2">มหกรรมกีฬานักเรียนมัธยมศึกษา จังหวัดนครราชสีมา 2569</p><p class="l3">Korat Secondary School Games 2026</p></div>
+    </div>
+    <p class="st" id="st">กำลังโหลดข้อมูล…</p>
+    <nav aria-label="หน้า">
+      <a href="#summary" data-p="summary">สรุปผล</a>
+      <a href="#bracket" data-p="bracket">ผังการแข่งขัน</a>
+      <a href="#draw" data-p="draw" class="edit">สุ่มจับคู่</a>
+      <a href="#results" data-p="results" class="edit">จัดการผล</a>
+      <a href="#data" data-p="data" class="edit">แก้ไขข้อมูล</a>
+      <a href="#view-summary" id="vm-btn" class="vm">มุมมองผู้ชม</a>
+      <button type="button" id="vm-copy" class="vmc">คัดลอกลิงก์ผู้ชม</button>
+      <button type="button" id="auth-btn" class="vmc" style="background:#0f2858" hidden>เข้าสู่ระบบผู้ดูแล</button>
+    </nav>
+  </div>
+</header>
+<main>
+
+<style>
+.bmeta{color:var(--mute);font-size:15px;margin:0 0 12px}
+.bmeta b{color:var(--ink);font-weight:500}
+.bwrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 4px 12px 16px}
+.br{position:relative}
+.br svg{position:absolute;inset:0;pointer-events:none}
+.rl{position:absolute;top:0;font:500 14px Kanit,sans-serif;color:var(--mute)}
+.m{position:absolute;width:250px;height:108px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid;grid-template-rows:1fr 1fr}
+.m .no{position:absolute;right:8px;top:-1px;font-size:12px;color:var(--mute)}
+.p{display:flex;align-items:center;gap:9px;padding:0 10px;font-size:14px;line-height:1.25}
+.p+.p{border-top:1px solid var(--line)}
+.p>i{width:5px;height:30px;border-radius:3px;background:var(--red);flex:none}
+.p.c1>i{background:var(--blue)}
+.p .nm{flex:1;display:grid}
+.p .nm b,.p .nm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p .nm b{font-weight:500}
+.p .nm small{font-size:13px;color:var(--mute)}
+.p em{font-style:normal;font-size:12px;font-weight:600;flex:none}
+.p.win{background:color-mix(in srgb,var(--red) 11%,transparent)}
+.p.c1.win{background:color-mix(in srgb,var(--blue) 11%,transparent)}
+.p.win .nm b{font-weight:600}
+.p.lose{opacity:.55}.p.lose .nm b{text-decoration:line-through}
+.p.bye .nm b,.p.tbd .nm b{color:var(--mute);font-style:italic;font-weight:400}
+.p.bye>i,.p.tbd>i{opacity:.3}
+.champ{position:absolute;width:250px;height:108px;border:2px solid var(--gold);border-radius:12px;display:flex;align-items:center;gap:12px;padding:0 14px;background:color-mix(in srgb,var(--gold) 10%,var(--card))}
+.champ div{display:grid}
+.champ small{font:500 13px Kanit,sans-serif;color:var(--gold)}
+.champ b{font:500 17px Kanit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.champ span.s{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);padding:8px 0 0}
+.legend i{display:inline-block;width:5px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.pod{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}
+.medal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;position:relative;overflow:hidden}
+.medal::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.medal div{display:grid}
+.medal small{font:500 13px Kanit,sans-serif;color:var(--mute)}
+.medal b{font-weight:500}
+.medal span{font-size:13px;color:var(--mute)}
+.medal .no{color:var(--mute);font-weight:400}
+</style>
+<section class="pg" id="pg-bracket" aria-label="ผังการแข่งขัน">
+  <div class="card" style="margin-bottom:14px;padding:14px 18px"><label class="f" for="bk-sel">เลือกรุ่น</label><select id="bk-sel"></select></div>
+  <p class="bmeta" id="bk-meta"></p>
+  <div id="bk-body"></div>
+</section>
+
+<style>
+.dgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:980px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:18px}
+label.f{font-size:14px;font-weight:500;display:block;margin:0 0 6px}
+input[type=text],textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+textarea{min-height:230px;resize:vertical;line-height:1.65}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 200px}
+.ck{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--red)}
+.warnbox{background:color-mix(in srgb,var(--red) 10%,transparent);color:var(--red);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.pairs{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.pairs li{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.pairs .k{color:var(--mute);font-size:13px;width:3.2em}
+.pairs .pp{display:flex;gap:8px;align-items:center;overflow:hidden}
+.pairs .pp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pairs .vs{color:var(--mute);font-size:13px}
+.pairs .r{border-left:4px solid var(--red);padding-left:8px}.pairs .b{border-left:4px solid var(--blue);padding-left:8px}
+.sl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.sl li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.sl li input[type=text]{flex:1 1 160px;min-height:40px}
+.sl .use{font-size:13px;color:var(--mute);width:4.5em}
+.gobar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.steps{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+.steps b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--org);color:#fff;font:500 14px Kanit,sans-serif;margin-right:8px}
+.btn.big{min-height:52px;font-size:17px;padding:0 22px;font-family:Kanit,sans-serif}
+.pick{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.pick li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:10px}
+.pick li.off{opacity:.5}
+.pick label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px;overflow:hidden}
+.pick label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);flex:none}
+.pick input[type=text]{min-height:40px;font-size:15px}
+@media(max-width:560px){.pick li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.m.crack{border-color:var(--org);box-shadow:0 0 0 3px color-mix(in srgb,var(--org) 35%,transparent)}
+.m.crack .q{animation:wob .22s ease-in-out infinite;background:color-mix(in srgb,var(--org) 30%,var(--card));color:var(--org)}
+.m.pop::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,color-mix(in srgb,var(--org) 50%,transparent),transparent 72%);animation:flash .8s forwards;pointer-events:none}
+@keyframes flash{from{opacity:1}to{opacity:0}}
+#arbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;background:var(--navy);color:#fff;border:2px solid #f28a1a;border-radius:14px;padding:10px 12px 10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;width:min(720px,calc(100vw - 24px));box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#arbar[hidden]{display:none}
+#arbar .btn{background:#0f2858;border-color:#28437a;color:#fff}#arbar .btn.pri{background:#f28a1a;border-color:#f28a1a}
+.smhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.smhead h2{margin:0}
+.smhead select{max-width:380px}
+.podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:clamp(6px,1.5vw,14px);align-items:end;max-width:900px;margin:18px auto 4px}
+.pcol{display:grid;gap:10px}
+.who{display:flex;gap:8px;justify-content:center;align-items:flex-end;min-height:150px}
+.pw{display:grid;justify-items:center;gap:4px;text-align:center;flex:1 1 0;max-width:220px}
+.pw b{font:500 clamp(14px,1.8vw,18px)/1.25 Kanit,sans-serif;overflow-wrap:anywhere}
+.pw span{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.pw .lg{width:clamp(52px,8vw,92px)!important;height:clamp(52px,8vw,92px)!important;font-size:clamp(20px,3vw,34px)!important}
+.p1 .pw .lg{width:clamp(64px,10vw,116px)!important;height:clamp(64px,10vw,116px)!important}
+.pw.no{color:var(--mute);font-size:14px;align-self:end}
+.step{border-radius:12px 12px 0 0;display:grid;place-items:center;align-content:center;gap:2px;color:#2a1c00}
+.step b{font:600 clamp(32px,5vw,52px)/1 Kanit,sans-serif}
+.step span{font:500 14px Kanit,sans-serif}
+.p1 .step{height:clamp(130px,18vw,190px);background:linear-gradient(#ffd54a,#e8a800)}
+.p2 .step{height:clamp(95px,13vw,135px);background:linear-gradient(#e6ebf2,#aab4c3)}
+.p3 .step{height:clamp(70px,9vw,95px);background:linear-gradient(#f0b27a,#c47432)}
+@media(max-width:600px){.p3 .who{flex-direction:column;align-items:center}}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+@media(max-width:980px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+.clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.ccard{display:grid;gap:6px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;width:100%}
+.ccard.on{border-color:var(--org);box-shadow:0 0 0 2px color-mix(in srgb,var(--org) 30%,transparent)}
+.ccard .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ccard .hd b{font:500 16px Kanit,sans-serif}
+.ccard .stt{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--line);white-space:nowrap}
+.ccard .stt.fin{background:color-mix(in srgb,var(--org) 22%,transparent);color:var(--org)}
+.mr{display:flex;gap:8px;align-items:center;font-size:14px;min-height:28px}
+.mr i{width:10px;height:10px;border-radius:50%;flex:none}
+.mr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mr .no{color:var(--mute)}
+table.tally{width:100%;border-collapse:collapse;font-size:15px}
+.tally th,.tally td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+.tally th{font:500 13px Kanit,sans-serif;color:var(--mute)}
+.tally td.sc,.tally th.sc{text-align:left}
+.tally td.sc div{display:flex;gap:8px;align-items:center}
+.tally td.sc span{overflow-wrap:anywhere}
+.tally td.t{font-weight:600}
+.mic{flex:none;vertical-align:-4px}
+.mr small{color:var(--mute);font-size:13px}
+.tally th .mic{vertical-align:-4px;margin-right:2px}
+.tally .cnt{display:inline-flex;gap:4px;align-items:center;font-weight:600}
+.tally .z{color:var(--mute)}
+.slink{display:flex;gap:8px;align-items:center;background:none;border:0;padding:4px 0;cursor:pointer;text-align:left;color:inherit;font:inherit;min-height:40px}
+.slink span{overflow-wrap:anywhere}
+.slink:hover span{color:var(--org)}
+.step .mic{margin-bottom:2px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:14px}
+.pbox{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.pbox>b{display:block;text-align:center;font-size:17px}
+.podium.mini{margin-top:8px}
+.podium.mini .who{min-height:110px}
+.podium.mini .pw b{font-size:14px}.podium.mini .pw span{font-size:12px}
+.podium.mini .pw .lg{width:44px!important;height:44px!important;font-size:18px!important}
+.podium.mini .p1 .pw .lg{width:56px!important;height:56px!important}
+.podium.mini .p1 .step{height:96px}.podium.mini .p2 .step{height:72px}.podium.mini .p3 .step{height:54px}
+.podium.mini .step b{font-size:26px}.podium.mini .step span{font-size:12px}
+.sd{position:fixed;inset:0;z-index:45;background:rgba(5,15,40,.6);overflow-y:auto;padding:24px 12px}
+.sd[hidden]{display:none}
+.sd-in{max-width:960px;margin:0 auto;background:var(--card);border-radius:16px;padding:20px;border-top:6px solid #f28a1a}
+.sd-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.sd-h{flex:1 1 240px}
+.sd-h h2{margin:0;font-size:clamp(20px,3vw,28px)}
+.sd-m{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:4px;font:600 17px Kanit,sans-serif}
+.sd-m span{display:inline-flex;gap:4px;align-items:center}
+.sd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.rbox{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;background:var(--bg)}
+.rbox.k-g{border-color:#e8a800;background:color-mix(in srgb,#f6c93a 12%,var(--card))}
+.rbox.k-s{border-color:#aab4c3;background:color-mix(in srgb,#cfd6e1 14%,var(--card))}
+.rbox.k-b{border-color:#c47432;background:color-mix(in srgb,#eaa066 12%,var(--card))}
+.rbox.k-live{border-color:var(--org)}
+.rb-c{font:500 16px Kanit,sans-serif}
+.rb-a{display:flex;gap:10px;align-items:center}
+.rb-a b{font:500 17px Kanit,sans-serif}
+.rbox.k-out .rb-a b,.rbox.k-nd .rb-a b{color:var(--mute);font-weight:400;font-size:15px}
+.rb-p{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.rb-p div{display:grid}
+.rb-p b{font-weight:500}
+.rb-p span{font-size:13px;color:var(--mute)}
+
+.tally tr.top1 td{background:color-mix(in srgb,#e8a800 12%,transparent)}
+.tally td.rk{font:600 16px Kanit,sans-serif;text-align:center;width:3em}
+.tally th:first-child{text-align:center}
+[data-sort].on{background:var(--navy);color:#fff;border-color:var(--navy)}
+</style>
+<section class="pg" id="pg-summary" aria-label="สรุปผล">
+  <div class="card">
+    <div class="smhead"><h2>แท่นรับรางวัล</h2><select id="sm-sel" aria-label="เลือกรุ่น"></select></div>
+    <div id="sm-pod"></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="smhead"><h2>อันดับโรงเรียน</h2><div class="row" role="group" aria-label="เรียงอันดับ"><button class="btn sm" data-sort="medal">เรียงตามเหรียญ</button><button class="btn sm" data-sort="point">เรียงตามคะแนน</button></div></div>
+    <p class="hint" style="margin:0 0 8px">คะแนน: ทอง 3 · เงิน 2 · ทองแดง 1 · "ชนะ" คือจำนวนไฟต์ที่ชนะ (ไม่นับบาย)</p>
+    <div class="scroll" id="sm-tally"></div>
+  </div>
+  <div class="card" style="margin-top:18px"><h2>สรุปผลทุกรุ่น</h2><div class="clist" id="sm-list"></div></div>
+</section>
+
+<section class="pg" id="pg-data" aria-label="แก้ไขข้อมูล">
+  <div class="card" style="margin-bottom:18px">
+    <h2>นำเข้าข้อมูลจาก Excel</h2>
+    <div class="imgrid">
+      <div>
+        <p style="margin:0 0 8px">ไฟล์ Excel (.xlsx, .xls) หรือ .csv เรียง 3 คอลัมน์: 1. โรงเรียน 2. ชื่อ-สกุล 3. รุ่น ใส่หัวตารางในแถวแรก บรรทัดละ 1 คน</p>
+        <table class="tpl"><thead><tr><th>โรงเรียน</th><th>ชื่อ-สกุล</th><th>รุ่น</th></tr></thead><tbody><tr><td>โรงเรียนบ้านหนองบัว</td><td>ด.ช.สมชาย ใจดี</td><td>ชาย 48 กก.</td></tr><tr><td>โรงเรียนวัดป่าแดง</td><td>ด.ช.สมศักดิ์ มีชัย</td><td>ชาย 48 กก.</td></tr></tbody></table>
+        <div class="row" style="margin-top:10px"><label class="btn pri">เลือกไฟล์ Excel<input type="file" id="im-file" accept=".xlsx,.xls,.csv" hidden></label><button class="btn sm" id="im-copy">คัดลอกหัวตารางไปวางใน Excel</button></div>
+      </div>
+      <div>
+        <label class="f" for="im-paste">หรือคัดลอกจาก Excel มาวางที่นี่</label>
+        <textarea id="im-paste" style="min-height:120px" placeholder="โรงเรียน	ชื่อ-สกุล	รุ่น"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn" id="im-check">ตรวจสอบข้อมูลที่วาง</button></div>
+      </div>
+    </div>
+    <div id="im-prev"></div>
+  </div>
+  <div class="card" style="margin-bottom:18px">
+    <h2>สำรองข้อมูล / ย้ายข้อมูล</h2>
+    <p class="hint" style="margin:0 0 10px">คัดลอกข้อมูลทั้งหมด (โรงเรียน ตรา รุ่น สายแข่ง ผล) เป็นข้อความ JSON เก็บไว้ หรือนำไปวางในระบบอีกชุดหนึ่ง</p>
+    <div class="row"><button class="btn" id="bk-export">คัดลอกข้อมูลสำรอง</button><label class="btn">เลือกไฟล์ข้อมูลสำรอง<input type="file" id="bk-file" accept=".json,.txt" hidden></label></div>
+    <textarea id="bk-text" style="min-height:90px;margin-top:10px" placeholder="หรือวางข้อมูลสำรอง (JSON) ที่นี่"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="bk-import">นำเข้าข้อมูลสำรอง</button><span class="hint" style="margin:0">ข้อมูลที่ชื่อตรงกันจะถูกแทนที่ ข้อมูลอื่นในระบบยังอยู่</span></div>
+  </div>
+  <div class="dgrid">
+    <div class="col">
+      <div class="card">
+        <h2>โรงเรียนที่เข้าแข่งขัน</h2>
+        <label class="f" for="dr-news">เพิ่มโรงเรียน (วางได้หลายชื่อ บรรทัดละ 1 โรงเรียน)</label>
+        <textarea id="dr-news" style="min-height:110px" placeholder="โรงเรียนบ้านหนองบัว&#10;โรงเรียนวัดป่าแดง"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn" id="dr-adds">+ เพิ่มโรงเรียน</button></div>
+        <p class="hint">กดอัปโหลดตราของแต่ละโรงเรียน ตราควรเป็นภาพสี่เหลี่ยมจัตุรัส ระบบจะย่อให้อัตโนมัติ</p>
+        <ul class="sl" id="dr-schools"></ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>รุ่นการแข่งขัน</h2>
+        <div class="row" style="margin-bottom:12px">
+          <input type="text" id="dr-newc" placeholder="เช่น ชาย รุ่น 48 กก." aria-label="ชื่อรุ่นใหม่">
+          <button class="btn" id="dr-addc">+ เพิ่มรุ่น</button>
+        </div>
+        <label class="f" for="dr-sel">เลือกรุ่นที่จะแก้ไข</label>
+        <select id="dr-sel"></select>
+        <p class="hint">รุ่นใหม่จะเลือกทุกโรงเรียนไว้ให้ก่อน เอาโรงเรียนที่ไม่ได้ส่งนักมวยรุ่นนั้นออกได้</p>
+      </div>
+      <div class="card" id="dr-class"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.imgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.imgrid{grid-template-columns:minmax(0,1fr)}}
+table.tpl{border-collapse:collapse;font-size:14px;width:100%}
+.tpl th,.tpl td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.tpl th{background:color-mix(in srgb,#1d7a45 14%,var(--card));font-weight:500}
+.imbox{margin-top:16px;border:2px solid var(--org);border-radius:12px;padding:14px;display:grid;gap:10px}
+.imbox .cls{display:grid;gap:4px;padding:8px 0;border-top:1px solid var(--line)}
+.imbox .cls b{font:500 16px Kanit,sans-serif}
+.imbox .cls span{font-size:14px;color:var(--mute)}
+.imbox .tag{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--line);margin-left:6px;color:var(--ink)}
+.imbox .tag.new{background:color-mix(in srgb,var(--org) 22%,transparent);color:var(--org)}
+.imwarn{font-size:13px;color:var(--red);margin:0;padding-left:18px}
+.schips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.schips span{display:inline-flex;gap:6px;align-items:center;font-size:13px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.schips small{color:var(--mute)}
+.dl li>.nm{flex:1 1 320px}
+.dl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dl li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.dl li.on{border-color:var(--org)}
+.dl .nm{display:grid;gap:2px}
+.dl .nm b{font:500 17px Kanit,sans-serif}
+.dl .nm span{font-size:13px;color:var(--mute)}
+.dl .nm span.w{color:var(--red)}
+</style>
+<section class="pg" id="pg-draw" aria-label="สุ่มจับคู่">
+  <div class="card gobar">
+    <div class="steps"><span><b>1</b>เพิ่มโรงเรียนและรุ่นในหน้าแก้ไขข้อมูล</span><span><b>2</b>กดสุ่มทีเดียวทุกรุ่น</span><span><b>3</b>สายแข่งจะขึ้นทีละคู่บนผัง</span></div>
+    <div class="row"><span class="hint" id="dr-sum" style="margin:0"></span><button class="btn pri big" id="dr-all">สุ่มจับสายทุกรุ่น</button></div>
+  </div>
+  <div class="card"><h2>รุ่นทั้งหมด</h2><ul class="dl" id="dr-list"></ul></div>
+</section>
+
+<style>
+.rbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;flex:1 1 200px;max-width:360px}
+.prog i{display:block;height:100%;background:var(--org)}
+.rh{font:500 17px Kanit,sans-serif;margin:22px 0 10px}
+.bouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.bout{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
+.bout.done{border-color:color-mix(in srgb,var(--gold) 60%,var(--line))}
+.bout .hd{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.side{display:flex;gap:10px;align-items:center;width:100%;min-height:60px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left;border-left:6px solid var(--red)}
+.side.c1{border-left-color:var(--blue)}
+.side .nm{flex:1;display:grid;line-height:1.3}
+.side .nm b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .nm small{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side em{font-style:normal;font-size:13px;font-weight:600;flex:none}
+.side.win{background:color-mix(in srgb,var(--red) 13%,var(--card));border-color:var(--red)}
+.side.c1.win{background:color-mix(in srgb,var(--blue) 13%,var(--card));border-color:var(--blue)}
+.side.lose{opacity:.5}
+.side:disabled{cursor:default}
+.bout select{min-height:40px;font-size:15px;padding:6px 10px}
+.wait{font-size:14px;color:var(--mute);padding:6px 2px}
+</style>
+<section class="pg" id="pg-results" aria-label="จัดการผล">
+  <div class="card" style="margin-bottom:14px;padding:14px 18px"><label class="f" for="rs-sel">เลือกรุ่นที่จะบันทึกผล</label><select id="rs-sel"></select></div>
+  <div id="rs-body"></div>
+</section>
+</main>
+
+<style>
+.p.hid .nm b{color:var(--mute);font-weight:400}
+.q{display:inline-grid;place-items:center;border-radius:50% 50% 50% 50%/58% 58% 42% 42%;background:color-mix(in srgb,var(--gold) 22%,var(--card));color:var(--gold);font:600 15px Kanit,sans-serif;border:0;flex:none}
+.m.pop{animation:mpop .6s ease-out}
+@keyframes mpop{0%{transform:scale(.85);box-shadow:0 0 0 0 var(--gold)}60%{transform:scale(1.04);box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 40%,transparent)}100%{transform:scale(1);box-shadow:0 0 0 0 transparent}}
+.rv{position:fixed;inset:0;z-index:50;background:#071a40;color:#f3f4f6;overflow-y:auto}
+.rv[hidden]{display:none}
+.rv-in{max-width:880px;margin:0 auto;padding:18px max(4vw,16px) 40px;display:grid;gap:16px}
+.rv-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rv-top h2{margin:0;font-size:clamp(20px,3vw,28px);flex:1 1 240px}
+.rv-top .cnt{font:500 15px Kanit,sans-serif;color:#ffa73d}
+.rv .btn{background:#0f2858;border-color:#28437a;color:#f3f4f6}
+.rv .btn.pri{background:#f28a1a;border-color:#f28a1a}
+.rv .btn.big{min-height:56px;font-size:18px;padding:0 26px;font-family:Kanit,sans-serif}
+.stage{position:relative;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,#163a80,#0a1f4d 72%);border:1px solid #28437a;padding:22px 12px 26px;cursor:pointer;user-select:none}
+.stage .no{text-align:center;font:500 16px Kanit,sans-serif;color:#9aa0ab;margin-bottom:6px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+.vs{font:600 clamp(22px,4vw,34px) Kanit,sans-serif;color:#ffa73d;padding:0 6px}
+.slot{display:grid;place-items:center;height:250px;position:relative}
+.slot .lab{position:absolute;top:0;z-index:3;font:500 14px Kanit,sans-serif;padding:2px 12px;border-radius:999px}
+.slot.c0 .lab{background:#e23a45}.slot.c1 .lab{background:#2f6fe0}
+.egg{grid-area:1/1;width:130px;height:166px;position:relative;animation:idle 2.6s ease-in-out infinite}
+.slot.c1 .egg{animation-delay:-1.3s}
+.h{position:absolute;inset:0;border-radius:50% 50% 50% 50%/58% 58% 42% 42%;background:radial-gradient(circle at 34% 26%,#fff 0,var(--e) 42%,var(--ed) 100%)}
+.slot.c0{--e:#ff8d93;--ed:#a91f2b}.slot.c1{--e:#93b8ff;--ed:#1a4aa6}
+.h.t{clip-path:polygon(0 0,100% 0,100% 50%,88% 43%,76% 55%,63% 42%,50% 56%,37% 43%,24% 55%,12% 44%,0 52%)}
+.h.b{clip-path:polygon(0 52%,12% 44%,24% 55%,37% 43%,50% 56%,63% 42%,76% 55%,88% 43%,100% 50%,100% 100%,0 100%)}
+.egg svg{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.burst{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;background:radial-gradient(circle,#fff3dc 0,#ffa73d 35%,transparent 70%);opacity:0;transform:scale(.2);pointer-events:none}
+.pcard{grid-area:1/1;position:relative;z-index:2;opacity:0;transform:scale(.3);display:grid;justify-items:center;gap:6px;text-align:center;padding:0 6px;max-width:100%}
+.pcard b{font:500 clamp(17px,2.6vw,22px) Kanit,sans-serif;line-height:1.2;overflow-wrap:anywhere}
+.pcard span{font-size:14px;color:#b9bec8;overflow-wrap:anywhere}
+.pcard .lg{border-color:#28437a}
+.pcard.bye b{color:#9aa0ab;font-weight:400}
+.slot.wob .egg{animation:wob .28s ease-in-out 4}
+.slot.crk .egg{animation:shake .12s linear 3}
+.slot.crk svg{opacity:1}
+.slot.open .egg{animation:none}
+.slot.open .h.t{animation:fly .7s ease-out forwards}
+.slot.open .h.b{animation:drop .7s .08s ease-in forwards}
+.slot.open .burst{animation:burst .8s ease-out forwards}
+.slot.open .pcard{animation:pop .55s .22s ease-out forwards}
+.slot.done .egg{display:none}.slot.done .pcard{opacity:1;transform:none;animation:none}
+@keyframes idle{50%{transform:translateY(-7px)}}
+@keyframes wob{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes fly{to{transform:translate(-50px,-130px) rotate(-40deg);opacity:0}}
+@keyframes drop{to{transform:translateY(50px) scale(.85);opacity:0}}
+@keyframes burst{0%{opacity:.95;transform:scale(.2)}100%{opacity:0;transform:scale(2.2)}}
+@keyframes pop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
+@media(max-width:560px){.slot{height:210px}.egg{width:96px;height:124px}.burst{width:150px;height:150px;margin:-75px 0 0 -75px}}
+@media (prefers-reduced-motion:reduce){.slot.open .egg{display:none}.slot.open .pcard{opacity:1;transform:none}}
+.rv-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.rv-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rv-list li{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:8px 10px;border:1px solid #28437a;border-radius:10px;font-size:14px;background:#0c2454}
+.rv-list li.new{animation:pop .5s ease-out}
+.rv-list .k{color:#9aa0ab;font-size:13px}
+.rv-list .pp{display:flex;gap:8px;align-items:center;overflow:hidden}
+.rv-list .pp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-list .r{border-left:4px solid #e23a45;padding-left:8px}.rv-list .b{border-left:4px solid #2f6fe0;padding-left:8px}
+.rv-list .vs2{color:#9aa0ab;font-size:13px}
+.rv-h{font:500 15px Kanit,sans-serif;color:#9aa0ab;margin:4px 0 0}
+</style>
+<div id="sd" class="sd" hidden></div>
+<div id="arbar" hidden role="status"></div>
+<div id="toast" role="status"></div>
+
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

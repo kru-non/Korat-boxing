@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ทุกคนอ่านผลได้ แต่บันทึก/แก้ไขได้เฉพาะอีเมลผู้ดูแลที่ระบุ
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in [
+          'admin@example.com'   // ← เปลี่ยนเป็นอีเมลผู้ดูแลจริง เพิ่มได้หลายอีเมล คั่นด้วยจุลภาค
+        ];
+    }
+    match /schools/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /classes/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
