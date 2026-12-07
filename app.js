@@ -1,3 +1,4 @@
+window.EMBED_OK=true;
 let authUser=null,fbAuth=null;
 {
 const $=s=>document.querySelector(s);
@@ -6,7 +7,7 @@ const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slic
 const LK='boxing-mgr-v2';
 const W=250,G=50,H=108,U=128,TOP=34;
 const HOW=[['','วิธีชนะ (ไม่ระบุ)'],['WP','ชนะคะแนน (WP)'],['RSC','กรรมการยุติการชก (RSC)'],['KO','น็อกเอาต์ (KO)'],['ABD','อีกฝ่ายยอมแพ้ (ABD)'],['DSQ','อีกฝ่ายถูกปรับแพ้ (DSQ)'],['WO','ชนะผ่าน (WO)']];
-let S={meta:{title:''},schools:{},classes:{}};
+let S={meta:{title:''},schools:{},classes:{},videos:{}};
 const prevRev={};let RV=null,AR=null,smSort='medal',smAll=false,smSchool=null;
 let db=null,mode='loading',canWrite=true,cur=null,onlyOpen=false,lastCls=null,toastT;
 try{cur=localStorage.getItem(LK+'-cur')}catch(e){}
@@ -15,7 +16,7 @@ const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');cle
 const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){toast('เบราว์เซอร์นี้เก็บข้อมูลไม่ได้')}};
 const chains={};
 function put(path,obj){
-  if(/^(classes|schools)\//.test(path))obj.upd=Date.now();
+  if(/^(classes|schools|videos)\//.test(path))obj.upd=Date.now();
   if(!db){saveLocal();return}
   chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).set(obj)).catch(e=>{
     if(e&&(e.code==='permission-denied'||e.code==='invalid_argument')){toast('ไม่มีสิทธิ์บันทึก กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแล')}
@@ -95,12 +96,12 @@ function chips(el){
 }
 const isView=()=>!!window.VIEWER_ONLY||/^#view-/.test(location.hash);
 const staff=()=>canWrite&&!isView();
-function page(){const p=(location.hash||'#summary').slice(1).replace(/^view-/,'');return['bracket','summary','draw','results','data'].includes(p)?p:'summary'}
+function page(){const p=(location.hash||'#summary').slice(1).replace(/^view-/,'');return['bracket','summary','live','draw','results','data'].includes(p)?p:'summary'}
 
 function render(){
   ensureCur();
   let p=page();
-  if(!staff()&&!['bracket','summary'].includes(p))p='summary';
+  if(!staff()&&!['bracket','summary','live'].includes(p))p='summary';
   const v=isView();
   document.querySelectorAll('nav a[data-p]').forEach(a=>{a.classList.toggle('on',a.dataset.p===p);a.hidden=a.classList.contains('edit')&&!staff();a.setAttribute('href',(v?'#view-':'#')+a.dataset.p)});
   const vb=$('#vm-btn');vb.hidden=!canWrite||v;$('#vm-copy').hidden=!canWrite||v;vb.textContent='เปิดหน้าผู้ชม';vb.setAttribute('href','viewer.html');vb.setAttribute('target','_blank');const ab=$('#auth-btn');if(ab){ab.hidden=!!window.VIEWER_ONLY||mode==='local'||mode==='loading';ab.textContent=authUser?'ออกจากระบบ':'เข้าสู่ระบบผู้ดูแล'}
@@ -109,7 +110,7 @@ function render(){
   if(mode!=='loading'&&lastUpd())$('#st').textContent+=' · อัปเดตข้อมูลล่าสุด '+fmt(lastUpd());
   try{localStorage.setItem(LK+'-cur',cur||'')}catch(e){}
   if(mode==='loading')return;
-  if(p==='bracket')renderBracket();else if(p==='summary')renderSummary();else if(p==='draw')renderDraw();else if(p==='data')renderData();else renderResults();
+  if(p==='bracket')renderBracket();else if(p==='summary')renderSummary();else if(p==='draw')renderDraw();else if(p==='data'){renderData();renderVidAdmin()}else if(p==='live')renderLive();else renderResults();
   arBar();
 }
 
@@ -373,7 +374,7 @@ function renderSummary(){
   let rk=0;rows.forEach(([,t],i)=>{t.rk=i&&!cmp(t,rows[i-1][1])?rows[i-1][1].rk:i+1});
   document.querySelectorAll('[data-sort]').forEach(b=>{b.classList.toggle('on',b.dataset.sort===smSort);b.setAttribute('aria-pressed',b.dataset.sort===smSort)});
   const nz=n=>n?`<span class="cnt">${n}</span>`:'<span class="z">0</span>';
-  $('#sm-tally').innerHTML=rows.length?`<table class="tally"><thead><tr><th>อันดับ</th><th class="sc">โรงเรียน (แตะเพื่อดูผลรายรุ่น)</th><th>ลงแข่ง</th><th>${gloveIco(18)} ชนะ</th><th>${medalIco('g',18)} ทอง</th><th>${medalIco('s',18)} เงิน</th><th>${medalIco('b',18)} ทองแดง</th><th>คะแนน</th></tr></thead><tbody>${rows.map(([sid,t])=>`<tr class="${t.rk===1&&(t.g+t.s+t.b)?'top1':''}"><td class="rk">${t.rk}</td><td class="sc"><button class="slink" data-school="${esc(sid)}">${logo(sid,30)}<span>${esc(sname(sid))}</span></button></td><td>${t.n} รุ่น</td><td>${nz(t.w)}</td><td>${nz(t.g)}</td><td>${nz(t.s)}</td><td>${nz(t.b)}</td><td class="t">${pt(t)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">ยังไม่มีโรงเรียน</div>';
+  $('#sm-tally').innerHTML=rows.length?`<table class="tally tdesk"><thead><tr><th>อันดับ</th><th class="sc">โรงเรียน (แตะเพื่อดูผลรายรุ่น)</th><th>ลงแข่ง</th><th>${gloveIco(18)} ชนะ</th><th>${medalIco('g',18)} ทอง</th><th>${medalIco('s',18)} เงิน</th><th>${medalIco('b',18)} ทองแดง</th><th>คะแนน</th></tr></thead><tbody>${rows.map(([sid,t])=>`<tr class="${t.rk===1&&(t.g+t.s+t.b)?'top1':''}"><td class="rk">${t.rk}</td><td class="sc"><button class="slink" data-school="${esc(sid)}">${logo(sid,30)}<span>${esc(sname(sid))}</span></button></td><td>${t.n} รุ่น</td><td>${nz(t.w)}</td><td>${nz(t.g)}</td><td>${nz(t.s)}</td><td>${nz(t.b)}</td><td class="t">${pt(t)}</td></tr>`).join('')}</tbody></table><div class="tmob">${rows.map(([sid,t])=>`<button class="mrow ${t.rk===1&&(t.g+t.s+t.b)?'top1':''}" data-school="${esc(sid)}"><span class="mrk">${t.rk}</span>${logo(sid,40)}<span class="mnm"><b>${esc(sname(sid))}</b><small>ลงแข่ง ${t.n} รุ่น · ชนะ ${t.w} ไฟต์</small><span class="mmd"><i class="g">ทอง ${t.g}</i><i class="s">เงิน ${t.s}</i><i class="b">ทองแดง ${t.b}</i></span></span><span class="mpt"><b>${pt(t)}</b><small>คะแนน</small></span></button>`).join('')}</div>`:'<div class="empty">ยังไม่มีโรงเรียน</div>';
   renderSchool();
 }
 
@@ -410,19 +411,48 @@ function renderSchool(){
   const sid=smSchool,R=schoolResults(sid),cnt=k=>R.filter(r=>r.k===k).length;
   el.hidden=false;document.body.style.overflow='hidden';
   el.innerHTML=`<div class="sd-in" role="dialog" aria-modal="true" aria-label="ผลของ ${esc(sname(sid))}">
-    <div class="sd-top">${logo(sid,72)}<div class="sd-h"><h2>${esc(sname(sid))}</h2><div class="sd-m"><span>${medalIco('g',22)}${cnt('g')}</span><span>${medalIco('s',22)}${cnt('s')}</span><span>${medalIco('b',22)}${cnt('b')}</span><span class="hint" style="margin:0">ลงแข่ง ${R.length} รุ่น</span></div></div><button class="btn sm" id="sd-close" aria-label="ปิด">ปิด</button></div>
+    <div class="sd-top">${logo(sid,72)}<div class="sd-h"><h2>${esc(sname(sid))}</h2><div class="sd-m"><span>${medalIco('g',22)}${cnt('g')}</span><span>${medalIco('s',22)}${cnt('s')}</span><span>${medalIco('b',22)}${cnt('b')}</span><span class="hint" style="margin:0">ลงแข่ง ${R.length} รุ่น</span></div></div><button class="sd-x" id="sd-close" aria-label="ปิด">✕</button></div>
     ${R.length?`<div class="sd-grid">${R.map(r=>`<div class="rbox k-${r.k}"><div class="rb-c">${esc(r.c.name)}</div><div class="rb-a">${MC[r.k]?medalIco(r.k,44):noIco(r.k==='live'?'live':'no',36)}<b>${esc(r.label)}</b></div><div class="rb-p">${logo(sid,28)}<div><b>${esc(r.n||'ไม่ระบุชื่อนักกีฬา')}</b><span>${esc(sname(sid))}</span></div></div></div>`).join('')}</div>`:'<div class="empty">โรงเรียนนี้ยังไม่ได้ลงแข่งรุ่นใด</div>'}
+    <div class="sd-foot"><button class="btn big" id="sd-close2">ปิด</button></div>
   </div>`;
 }
 
-function backupJSON(){return JSON.stringify({app:'korat-boxing',version:1,at:Date.now(),schools:S.schools,classes:S.classes})}
+function backupJSON(){return JSON.stringify({app:'korat-boxing',version:1,at:Date.now(),schools:S.schools,classes:S.classes,videos:S.videos||{}})}
 function importBackup(txt){
   let d;try{d=JSON.parse(txt)}catch(e){toast('ข้อมูลไม่ใช่ JSON ที่ถูกต้อง');return}
   if(!d||typeof d!=='object'||typeof d.schools!=='object'||typeof d.classes!=='object'){toast('ไม่พบข้อมูลโรงเรียนหรือรุ่นในข้อมูลสำรอง');return}
   const ok=k=>/^[A-Za-z0-9_.~:@+-]{1,100}$/.test(k);let ns=0,nc=0;
   Object.entries(d.schools).forEach(([id,v])=>{if(ok(id)&&v&&typeof v.name==='string'){S.schools[id]={name:v.name,logo:typeof v.logo==='string'?v.logo:''};put('schools/'+id,S.schools[id]);ns++}});
   Object.entries(d.classes).forEach(([id,v])=>{if(ok(id)&&v&&typeof v.name==='string'){S.classes[id]=JSON.parse(JSON.stringify(v));put('classes/'+id,S.classes[id]);nc++}});
+  if(d.videos&&typeof d.videos==='object')Object.entries(d.videos).forEach(([id,v])=>{if(ok(id)&&v&&fbOk(v.url)){S.videos[id]={date:String(v.date||''),title:String(v.title||''),url:v.url,live:!!v.live,order:+v.order||0};put('videos/'+id,S.videos[id])}});
   lastCls=null;render();toast(`นำเข้าข้อมูลสำรองแล้ว: โรงเรียน ${ns} แห่ง · ${nc} รุ่น`);
+}
+
+const fbOk=u=>/^https:\/\/(www\.|web\.|m\.)?(facebook\.com|fb\.watch)\//i.test(u||'');
+const thDate=d=>{try{return new Date(d+'T00:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
+const sortedVids=()=>Object.entries(S.videos||{}).sort((a,b)=>String(b[1].date).localeCompare(String(a[1].date))||(b[1].order||0)-(a[1].order||0));
+let lvSel=null;
+function renderLive(){
+  const L=sortedVids();
+  if(!L.length){$('#lv-player').innerHTML='<div class="player"><div class="ph">ยังไม่มีการถ่ายทอดสด</div></div>';$('#lv-list').innerHTML='<div class="empty">ยังไม่มีคลิป</div>';return}
+  if(!lvSel||!S.videos[lvSel]){const lv=L.find(([,v])=>v.live);lvSel=(lv||L[0])[0]}
+  const v=S.videos[lvSel],ok=fbOk(v.url);
+  const embed=window.EMBED_OK&&ok;
+  const cur=$('#lv-player').dataset.v;
+  if(cur!==lvSel+'|'+v.url+'|'+(embed?1:0)){
+    $('#lv-player').dataset.v=lvSel+'|'+v.url+'|'+(embed?1:0);
+    $('#lv-player').innerHTML=`<div class="player">${embed?`<iframe src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(v.url)}&show_text=false" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen title="${esc(v.title||'วิดีโอ')}"></iframe>`:`<div class="ph"><span>ดูวิดีโอบน Facebook</span>${ok?`<a class="btn pri big" href="${esc(v.url)}" target="_blank" rel="noopener">เปิดวิดีโอใน Facebook</a>`:''}</div>`}</div><div class="lvhead" id="lv-head"></div>`;
+  }
+  $('#lv-head').innerHTML=`${v.live?'<span class="livebadge">LIVE</span>':'<span class="rebadge">ย้อนหลัง</span>'}<h2>${esc(v.title||'ถ่ายทอดสด')}</h2><span class="hint" style="margin:0;width:100%">${esc(thDate(v.date))}${ok?` · <a href="${esc(v.url)}" target="_blank" rel="noopener" style="color:var(--org)">เปิดใน Facebook</a>`:''}</span>`;
+  let h='',last='';
+  L.forEach(([id,x])=>{if(x.date!==last){if(last)h+='</div>';h+=`<p class="vday">${esc(thDate(x.date))}</p><div class="vlist">`;last=x.date}
+    h+=`<button class="vitem ${id===lvSel?'on':''}" data-vid="${esc(id)}"><b>${esc(x.title||'ไม่มีชื่อ')}</b>${x.live?'<span class="livebadge">LIVE</span>':'<span class="rebadge">ย้อนหลัง</span>'}</button>`});
+  $('#lv-list').innerHTML=h+'</div>';
+}
+function renderVidAdmin(){
+  const el=$('#vd-list');if(!el)return;const d=$('#vd-date');if(!d.value){const t=new Date();d.value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+  const L=sortedVids();
+  el.innerHTML=L.length?L.map(([id,v])=>`<li><div class="t"><b>${v.live?'<span class="livebadge">LIVE</span> ':''}${esc(v.title||'ไม่มีชื่อ')}</b><span>${esc(thDate(v.date))} · ${esc(v.url)}</span></div><div class="row"><button class="btn sm" data-vlive="${esc(id)}">${v.live?'จบ Live (เป็นคลิปย้อนหลัง)':'ตั้งเป็นกำลัง Live'}</button><button class="btn sm warn" data-vdel="${esc(id)}">ลบ</button></div></li>`).join(''):'<li class="hint" style="border:0">ยังไม่มีลิงก์</li>';
 }
 function startReveal(ids){AR={queue:ids.slice(),tok:0,paused:false,cracking:null};cur=ids[0];lastCls=null;if(location.hash!=='#bracket')location.hash='#bracket';render();arLoop(AR.tok=Math.random())}
 async function arLoop(tok){
@@ -499,6 +529,7 @@ function applyImport(){
   toast(`นำเข้าแล้ว ${IMP.groups.length} รุ่น (รุ่นใหม่ ${nc}) · โรงเรียนใหม่ ${ns} แห่ง`);
   IMP=null;$('#im-prev').innerHTML='';$('#im-paste').value='';lastCls=null;render();
 }
+document.addEventListener('click',e=>{if(e.target.id==='sd'&&smSchool){smSchool=null;renderSchool()}});
 document.addEventListener('click',e=>{
   if(e.target.closest('#stage')){if(RV&&!RV.auto)revealNext();return}
   const t=e.target.closest('button,a');if(!t)return;
@@ -515,7 +546,14 @@ document.addEventListener('click',e=>{
   if(t.id==='im-cancel'){IMP=null;$('#im-prev').innerHTML='';return}
   if(t.id==='im-copy'){(async()=>{try{await navigator.clipboard.writeText('โรงเรียน\tชื่อ-สกุล\tรุ่น\nโรงเรียนบ้านหนองบัว\tด.ช.สมชาย ใจดี\tชาย 48 กก.');toast('คัดลอกแล้ว วางในช่อง A1 ของ Excel ได้เลย')}catch(e){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}})();return}
   if(t.dataset.school){smSchool=t.dataset.school;renderSchool();const b=$('#sd-close');if(b)b.focus();return}
+  if(t.id==='sd-close2'||(e.target.id==='sd')){smSchool=null;renderSchool();return}
   if(t.id==='sd-close'){smSchool=null;renderSchool();return}
+  if(t.dataset.vid){lvSel=t.dataset.vid;renderLive();if(innerWidth<900)window.scrollTo({top:0,behavior:'smooth'});return}
+  if(t.id==='vd-add'){const date=$('#vd-date').value,title=$('#vd-title').value.trim(),url=$('#vd-url').value.trim();
+    if(!date){toast('เลือกวันแข่งก่อน');return}if(!fbOk(url)){toast('ลิงก์ต้องเป็นลิงก์ Facebook ที่ขึ้นต้นด้วย https://');return}
+    const id='v'+uid();S.videos[id]={date,title:title||'ถ่ายทอดสด',url,live:$('#vd-live').checked,order:Date.now()};put('videos/'+id,S.videos[id]);$('#vd-title').value='';$('#vd-url').value='';render();toast('เพิ่มลิงก์แล้ว');return}
+  if(t.dataset.vlive){const v=S.videos[t.dataset.vlive];if(v){v.live=!v.live;put('videos/'+t.dataset.vlive,v);render()}return}
+  if(t.dataset.vdel){const id=t.dataset.vdel;arm(t,()=>{delete S.videos[id];drop('videos/'+id);render()});return}
   if(t.dataset.sort){smSort=t.dataset.sort;render();return}
   if(t.dataset.resume){startReveal([t.dataset.resume]);return}
   if(t.dataset.drawc){
@@ -570,7 +608,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('keydown',e=>{if(smSchool&&e.key==='Escape'){smSchool=null;renderSchool();return}if(RV){if(e.key==='Escape')closeReveal();else if(e.key===' '&&e.target.tagName!=='BUTTON'&&!RV.auto){e.preventDefault();revealNext()}return}if(e.key==='Enter'&&e.target.id==='dr-newc')$('#dr-addc').click();if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.bn)e.target.blur()});
 window.addEventListener('hashchange',render);
 
-function local(){mode='local';try{const d=JSON.parse(localStorage.getItem(LK));if(d&&d.classes)S=d}catch(e){}render()}
+function local(){mode='local';try{const d=JSON.parse(localStorage.getItem(LK));if(d&&d.classes)S=d}catch(e){}S.videos=S.videos||{};render()}
 render();
 (function(){
   const cfg=window.FIREBASE_CONFIG;
@@ -584,6 +622,7 @@ render();
   const cl=x=>JSON.parse(JSON.stringify(x));
   db.collection('schools').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.schools=o;ready('s')},fail);
   db.collection('classes').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.classes=o;ready('c')},fail);
+  db.collection('videos').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.videos=o;render()},e=>console.error(e));
 })();
 function showLogin(){
   const el=$('#sd');el.hidden=false;document.body.style.overflow='hidden';
