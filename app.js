@@ -111,7 +111,7 @@ function render(){
   try{localStorage.setItem(LK+'-cur',cur||'')}catch(e){}
   if(mode==='loading')return;
   if(p==='bracket')renderBracket();else if(p==='summary')renderSummary();else if(p==='draw')renderDraw();else if(p==='data'){renderData();renderVidAdmin();renderSchedAdmin()}else if(p==='live')renderLive();else if(p==='entries')renderEntries();else if(p==='schedule')renderSchedule();else if(p==='order')renderOrder();else renderResults();
-  arBar();
+  arBar();renderStats();
 }
 
 function emptyClasses(el){
@@ -659,6 +659,10 @@ async function exportAll(){
   L.forEach(([cid,c])=>{const rows=classRows(cid,c,OSQ);XLSX.utils.book_append_sheet(wb,sheetOf([[c.name],['สถานะ: '+statusOf(c)[0]],[],XH,...rows],XW),sheetName(c.name,used))});
   await saveXlsx(wb,safeFile('ผลการแข่งขันมวยสากล ทุกรุ่น '+stamp())+'.xlsx');
 }
+
+function renderStats(){const el=$('#visits');if(!el)return;const st=S.stats;if(!st||!st.total){el.hidden=true;return}
+  const td=(st.days||{})[ymdToday()]||0,f=n=>Number(n||0).toLocaleString('th-TH');
+  el.hidden=false;el.innerHTML=`<span>👁 ผู้เข้าชมวันนี้ <b>${f(td)}</b></span><span>ทั้งหมด <b>${f(st.total)}</b> ครั้ง</span>`;el.title='นับ 1 ครั้งต่อเครื่องต่อวัน'}
 function startReveal(ids){AR={queue:ids.slice(),tok:0,paused:false,cracking:null};cur=ids[0];lastCls=null;if(location.hash!=='#bracket')location.hash='#bracket';render();arLoop(AR.tok=Math.random())}
 async function arLoop(tok){
   const alive=()=>AR&&AR.tok===tok&&!AR.paused;
@@ -856,6 +860,9 @@ render();
   db.collection('schools').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.schools=o;ready('s')},fail);
   db.collection('classes').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.classes=o;ready('c')},fail);
   db.collection('videos').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.videos=o;render()},e=>console.error(e));
+  try{const sref=db.doc('stats/visits'),dk=ymdToday(),lk='kbx-visit-'+dk;
+    if(!localStorage.getItem(lk)){const inc=firebase.firestore.FieldValue.increment(1);sref.set({total:inc,days:{[dk]:inc}},{merge:true}).then(()=>{try{localStorage.setItem(lk,'1')}catch(e){}}).catch(e=>console.warn('visit count',e))}
+    sref.onSnapshot(d=>{S.stats=d.exists?cl(d.data()):null;renderStats()},()=>{});}catch(e){}
   db.collection('schedule').onSnapshot(sn=>{const d=sn.docs.find(x=>x.id==='main');S.sched=d?cl(d.data()):null;const od=sn.docs.find(x=>x.id==='order');S.order=od?cl(od.data()):null;if(!SDdirty)SD=null;render()},e=>console.error(e));
 })();
 function showLogin(){
