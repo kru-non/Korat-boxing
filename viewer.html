@@ -80,6 +80,7 @@ a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}
     <nav aria-label="หน้า">
       <a href="#summary" data-p="summary">สรุปผล</a>
       <a href="#bracket" data-p="bracket">ผังการแข่งขัน</a>
+      <a href="#entries" data-p="entries">รายชื่อผู้แข่งขัน</a>
       <a href="#live" data-p="live">ถ่ายทอดสด</a>
       <a href="#view-summary" id="vm-btn" class="vm">มุมมองผู้ชม</a>
       <button type="button" id="vm-copy" class="vmc">คัดลอกลิงก์ผู้ชม</button>
@@ -309,6 +310,34 @@ table.tally{width:100%;border-collapse:collapse;font-size:15px}
 @media(max-width:600px){.vform{grid-template-columns:minmax(0,1fr)}}
 input[type=date]{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;color:var(--ink)}
 </style>
+<style>
+.enbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.enbar>div{flex:1 1 240px}
+.engrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
+.encard h3{margin:0;font-size:18px}
+.encard .sub{font-size:13px;color:var(--mute);margin:2px 0 10px}
+.enlist{list-style:none;margin:0;padding:0;display:grid}
+.enlist li{display:grid;grid-template-columns:1.6em auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.enlist .n{color:var(--mute);font-size:14px;text-align:right}
+.enlist .ewho{display:grid;min-width:0}
+.enlist .ewho b{font-weight:500;overflow-wrap:anywhere}
+.enlist .ewho span{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.est{font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap;background:var(--line)}
+.est.g{background:color-mix(in srgb,#f6c93a 35%,transparent)}.est.s{background:color-mix(in srgb,#aab4c3 35%,transparent)}.est.b{background:color-mix(in srgb,#eaa066 35%,transparent)}
+.est.live{background:color-mix(in srgb,var(--org) 25%,transparent);color:var(--org)}.est.out{color:var(--mute)}
+mark{background:color-mix(in srgb,var(--org) 35%,transparent);color:inherit;border-radius:3px}
+</style>
+<section class="pg" id="pg-entries" aria-label="รายชื่อผู้แข่งขัน">
+  <div class="card" style="margin-bottom:14px">
+    <div class="enbar">
+      <div><label class="f" for="en-sel">รุ่น</label><select id="en-sel"></select></div>
+      <div><label class="f" for="en-q">ค้นหาชื่อนักกีฬาหรือโรงเรียน</label><input type="text" id="en-q" placeholder="พิมพ์ชื่อ..." autocomplete="off"></div>
+    </div>
+    <p class="hint" id="en-sum" style="margin:0"></p>
+  </div>
+  <div class="engrid" id="en-body"></div>
+</section>
+
 <section class="pg" id="pg-live" aria-label="ถ่ายทอดสด">
   <div class="lvgrid">
     <div class="card"><div id="lv-player"></div></div>

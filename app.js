@@ -96,12 +96,12 @@ function chips(el){
 }
 const isView=()=>!!window.VIEWER_ONLY||/^#view-/.test(location.hash);
 const staff=()=>canWrite&&!isView();
-function page(){const p=(location.hash||'#summary').slice(1).replace(/^view-/,'');return['bracket','summary','live','draw','results','data'].includes(p)?p:'summary'}
+function page(){const p=(location.hash||'#summary').slice(1).replace(/^view-/,'');return['bracket','summary','entries','live','draw','results','data'].includes(p)?p:'summary'}
 
 function render(){
   ensureCur();
   let p=page();
-  if(!staff()&&!['bracket','summary','live'].includes(p))p='summary';
+  if(!staff()&&!['bracket','summary','entries','live'].includes(p))p='summary';
   const v=isView();
   document.querySelectorAll('nav a[data-p]').forEach(a=>{a.classList.toggle('on',a.dataset.p===p);a.hidden=a.classList.contains('edit')&&!staff();a.setAttribute('href',(v?'#view-':'#')+a.dataset.p)});
   const vb=$('#vm-btn');vb.hidden=!canWrite||v;$('#vm-copy').hidden=!canWrite||v;vb.textContent='เปิดหน้าผู้ชม';vb.setAttribute('href','viewer.html');vb.setAttribute('target','_blank');const ab=$('#auth-btn');if(ab){ab.hidden=!!window.VIEWER_ONLY||mode==='local'||mode==='loading';ab.textContent=authUser?'ออกจากระบบ':'เข้าสู่ระบบผู้ดูแล'}
@@ -110,7 +110,7 @@ function render(){
   if(mode!=='loading'&&lastUpd())$('#st').textContent+=' · อัปเดตข้อมูลล่าสุด '+fmt(lastUpd());
   try{localStorage.setItem(LK+'-cur',cur||'')}catch(e){}
   if(mode==='loading')return;
-  if(p==='bracket')renderBracket();else if(p==='summary')renderSummary();else if(p==='draw')renderDraw();else if(p==='data'){renderData();renderVidAdmin()}else if(p==='live')renderLive();else renderResults();
+  if(p==='bracket')renderBracket();else if(p==='summary')renderSummary();else if(p==='draw')renderDraw();else if(p==='data'){renderData();renderVidAdmin()}else if(p==='live')renderLive();else if(p==='entries')renderEntries();else renderResults();
   arBar();
 }
 
@@ -456,6 +456,36 @@ function renderVidAdmin(){
   const L=sortedVids();
   el.innerHTML=L.length?L.map(([id,v])=>`<li><div class="t"><b>${v.live?'<span class="livebadge">LIVE</span> ':''}${esc(v.title||'ไม่มีชื่อ')}</b><span>${esc(thDate(v.date))} · ${esc(v.url)}</span></div><div class="row"><button class="btn sm" data-vlive="${esc(id)}">${v.live?'จบ Live (เป็นคลิปย้อนหลัง)':'ตั้งเป็นกำลัง Live'}</button><button class="btn sm warn" data-vdel="${esc(id)}">ลบ</button></div></li>`).join(''):'<li class="hint" style="border:0">ยังไม่มีลิงก์</li>';
 }
+
+let enCls='__all',enQ='';
+function entryStatus(c,sid){
+  const rounds=derive(c);
+  if(!rounds.length)return{k:'nd',t:'ยังไม่จับสาย'};
+  if(rounds[0].some(M=>M.hid))return{k:'nd',t:'รอเปิดสาย'};
+  const md=medalsOf(c);
+  if(md.gold&&md.gold.s===sid)return{k:'g',t:'เหรียญทอง'};
+  if(md.silver&&md.silver.s===sid)return{k:'s',t:'เหรียญเงิน'};
+  if(md.bronze.some(v=>v&&v.s===sid))return{k:'b',t:'เหรียญทองแดง'};
+  let last=null;rounds.forEach(rd=>rd.forEach(M=>{if((M.a&&M.a.s===sid)||(M.b&&M.b.s===sid))last=M}));
+  if(!last)return{k:'nd',t:'-'};
+  if(last.ws===null)return{k:'live',t:'แข่งอยู่ · '+roundName(rounds[last.r].length)};
+  return{k:'out',t:'ตกรอบ'+roundName(rounds[last.r].length).replace(/^รอบ/,'')};
+}
+function hl(txt){const e=esc(txt);if(!enQ.trim())return e;const q=esc(enQ.trim()).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return e.replace(new RegExp(q,'gi'),m=>'<mark>'+m+'</mark>')}
+function renderEntries(){
+  const L=sortedClasses(),sel=$('#en-sel');
+  if(enCls!=='__all'&&!S.classes[enCls])enCls='__all';
+  sel.innerHTML=`<option value="__all">ทุกรุ่น</option>`+L.map(([id,c])=>`<option value="${esc(id)}" ${id===enCls?'selected':''}>${esc(c.name)}</option>`).join('');
+  const qi=$('#en-q');if(document.activeElement!==qi)qi.value=enQ;
+  const q=enQ.trim().toLowerCase();let total=0,shown=0;
+  const cards=(enCls==='__all'?L:L.filter(([id])=>id===enCls)).map(([id,c])=>{
+    const ents=(c.entries||[]).filter(e=>S.schools[e.s]);total+=ents.length;
+    const list=ents.filter(e=>!q||sname(e.s).toLowerCase().includes(q)||String(e.n||'').toLowerCase().includes(q));
+    if(q&&!list.length)return'';shown+=list.length;
+    return `<div class="card encard"><h3>${esc(c.name)}</h3><p class="sub">${ents.length} โรงเรียน · ${statusOf(c)[0]}</p><ul class="enlist">${list.map((e,i)=>{const st=entryStatus(c,e.s);return `<li><span class="n">${i+1}</span>${logo(e.s,34)}<span class="ewho"><b>${hl(e.n||'ไม่ระบุชื่อนักกีฬา')}</b><span>${hl(sname(e.s))}</span></span><span class="est ${st.k}">${esc(st.t)}</span></li>`}).join('')}</ul></div>`}).join('');
+  $('#en-body').innerHTML=cards||`<div class="card empty">${L.length?'ไม่พบชื่อที่ค้นหา':'ยังไม่มีรุ่นการแข่งขัน'}</div>`;
+  $('#en-sum').textContent=L.length?(q?`พบ ${shown} รายชื่อ`:`ทั้งหมด ${L.length} รุ่น · ${total} รายชื่อ`):'';
+}
 function startReveal(ids){AR={queue:ids.slice(),tok:0,paused:false,cracking:null};cur=ids[0];lastCls=null;if(location.hash!=='#bracket')location.hash='#bracket';render();arLoop(AR.tok=Math.random())}
 async function arLoop(tok){
   const alive=()=>AR&&AR.tok===tok&&!AR.paused;
@@ -464,7 +494,7 @@ async function arLoop(tok){
     const id=AR.queue[0],c=S.classes[id];
     if(!c||!(c.slots||[]).length){AR.queue.shift();if(!AR.queue.length)break;continue}
     const m=c.slots.length/2,k=c.revealed==null?m:c.revealed;
-    if(k>=m){AR.queue.shift();if(!AR.queue.length)break;const nx=S.classes[AR.queue[0]];toast('ครบรุ่น '+c.name+(nx?' · ต่อไป '+nx.name:''));await wait(2200);if(!alive())break;cur=AR.queue[0];render();window.scrollTo({top:0,behavior:RM.matches?'auto':'smooth'});await wait(1200);continue}
+    if(k>=m){AR.queue.shift();AR.lastName=c.name;if(!AR.queue.length)break;const nx=S.classes[AR.queue[0]];toast('ครบรุ่น '+c.name+(nx?' · ต่อไป '+nx.name:''));await wait(2200);if(!alive())break;cur=AR.queue[0];render();window.scrollTo({top:0,behavior:RM.matches?'auto':'smooth'});await wait(1200);continue}
     if(cur!==id){cur=id;render()}
     if(page()!=='bracket'){location.hash='#bracket';await wait(300)}
     AR.cracking=id+'|'+k;render();
@@ -475,7 +505,7 @@ async function arLoop(tok){
     AR.cracking=null;const cc=S.classes[id];if(!cc)continue;cc.revealed=k+1;saveClass(id);
     await wait(1500);
   }
-  if(AR&&AR.tok===tok&&!AR.paused&&!AR.queue.length){AR=null;render();toast('เปิดสายครบทุกรุ่นแล้ว')}
+  if(AR&&AR.tok===tok&&!AR.paused&&!AR.queue.length){const nm=AR.lastName;AR=null;render();toast(nm?'เปิดสายรุ่น '+nm+' ครบแล้ว':'เปิดสายครบแล้ว')}
 }
 function arBar(){
   const el=$('#arbar');const c=AR&&S.classes[AR.queue[0]];
@@ -604,11 +634,13 @@ document.addEventListener('change',async e=>{
       showImport(buildImport(rows));
     }catch(err){toast('อ่านไฟล์ไม่ได้ ลองบันทึกเป็น .xlsx หรือ .csv แล้วเลือกใหม่')}}
   else if(t.dataset.how){const c=S.classes[cur];c.how=c.how||{};if(t.value)c.how[t.dataset.how]=t.value;else delete c.how[t.dataset.how];saveClass(cur)}
+  else if(t.id==='en-sel'){enCls=t.value;renderEntries()}
   else if(t.id==='sm-sel'){if(t.value==='__all')smAll=true;else{smAll=false;cur=t.value}render()}
   else if(t.id==='dr-sel'||t.id==='rs-sel'||t.id==='bk-sel'){cur=t.value;lastCls=null;render()}
   else if(t.id==='rs-open'){onlyOpen=t.checked;render()}
 });
 document.addEventListener('keydown',e=>{if(smSchool&&e.key==='Escape'){smSchool=null;renderSchool();return}if(RV){if(e.key==='Escape')closeReveal();else if(e.key===' '&&e.target.tagName!=='BUTTON'&&!RV.auto){e.preventDefault();revealNext()}return}if(e.key==='Enter'&&e.target.id==='dr-newc')$('#dr-addc').click();if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.bn)e.target.blur()});
+document.addEventListener('input',e=>{if(e.target.id==='en-q'){enQ=e.target.value;renderEntries()}});
 window.addEventListener('hashchange',render);
 
 function local(){mode='local';try{const d=JSON.parse(localStorage.getItem(LK));if(d&&d.classes)S=d}catch(e){}S.videos=S.videos||{};render()}
