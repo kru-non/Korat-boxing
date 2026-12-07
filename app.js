@@ -199,15 +199,17 @@ function renderData(){
       ${s.logo?`<button class="btn sm" data-unlogo="${esc(id)}">เอาตราออก</button>`:''}
       <button class="btn sm warn" data-dels="${esc(id)}">ลบ</button></li>`).join(''):'<li class="hint" style="border:0">ยังไม่มีโรงเรียน</li>';
 }
+function nextToDraw(){const r=sortedClasses().find(([,c])=>!(c.slots||[]).length&&(c.entries||[]).filter(e=>S.schools[e.s]).length>=2);return r?r[0]:null}
 function renderDraw(){
   const L=sortedClasses(),ready=L.filter(([,c])=>(c.entries||[]).filter(e=>S.schools[e.s]).length>=2);
-  $('#dr-sum').textContent=L.length?`พร้อมสุ่ม ${ready.length} จาก ${L.length} รุ่น`:'ยังไม่มีรุ่นการแข่งขัน';
-  $('#dr-all').disabled=!ready.length;
+  const drawn=L.filter(([,c])=>(c.slots||[]).length).length,nx=nextToDraw();
+  $('#dr-sum').textContent=L.length?`สุ่มแล้ว ${drawn}/${L.length} รุ่น`+(nx?` · ถัดไป: ${S.classes[nx].name}`:''):'ยังไม่มีรุ่นการแข่งขัน';
+  const ab=$('#dr-all');ab.disabled=!nx||!!AR;ab.textContent=nx?'สุ่มรุ่นถัดไป: '+S.classes[nx].name:(L.length&&drawn?'สุ่มครบทุกรุ่นแล้ว':'สุ่มรุ่นถัดไป');
   $('#dr-list').innerHTML=L.length?L.map(([id,c])=>{
     const n=(c.entries||[]).filter(e=>S.schools[e.s]).length,drawn=c.slots&&c.slots.length,m=drawn?c.slots.length/2:0;
     const part=drawn&&c.revealed!=null&&c.revealed<m,stale=drawn&&c.drawnFrom!==entKey(c),res=Object.keys(c.win||{}).length;
     return `<li class="${id===cur?'on':''}"><div class="nm"><b>${esc(c.name)}</b><span>${n} โรงเรียน · ${statusOf(c)[0]}</span>${stale?'<span class="w">โรงเรียนเปลี่ยนหลังจับสาย ควรสุ่มใหม่</span>':''}${res?'<span>มีผลการชกแล้ว ถ้าสุ่มใหม่ผลเดิมจะถูกล้าง</span>':''}<div class="schips">${(c.entries||[]).filter(e=>S.schools[e.s]).map(e=>`<span>${logo(e.s,22)}${esc(sname(e.s))}${e.n?` <small>${esc(e.n)}</small>`:''}</span>`).join('')||'<span>ยังไม่ได้เลือกโรงเรียน</span>'}</div></div>
-      <div class="row"><a class="btn sm" href="#data" data-c="${esc(id)}">แก้ไขรายชื่อ</a>${part?`<button class="btn sm pri" data-resume="${esc(id)}">เปิดสายต่อ (${c.revealed}/${m})</button>`:''}${drawn?`<a class="btn sm" href="#bracket" data-c="${esc(id)}">ดูผัง</a>`:''}<button class="btn sm" data-drawc="${esc(id)}" ${n<2?'disabled title="ต้องมีอย่างน้อย 2 โรงเรียน"':''}>${drawn?'สุ่มใหม่รุ่นนี้':'สุ่มรุ่นนี้'}</button></div></li>`}).join(''):'<li class="empty" style="display:block">ยังไม่มีรุ่น <a class="btn sm pri" href="#data">ไปเพิ่มที่หน้าแก้ไขข้อมูล</a></li>';
+      <div class="row"><a class="btn sm" href="#data" data-c="${esc(id)}">แก้ไขรายชื่อ</a>${part?`<button class="btn sm pri" data-resume="${esc(id)}">เปิดสายต่อ (${c.revealed}/${m})</button>`:''}${drawn?`<a class="btn sm" href="#bracket" data-c="${esc(id)}">ดูผัง</a>`:''}<button class="btn sm" data-drawc="${esc(id)}" ${n<2?'disabled title="ต้องมีอย่างน้อย 2 โรงเรียน"':''}>${drawn?'สุ่มใหม่รุ่นนี้':'สุ่มรุ่นนี้'}</button>${drawn?`<button class="btn sm warn" data-undraw="${esc(id)}">ยกเลิกผลสุ่ม</button>`:''}</div></li>`}).join(''):'<li class="empty" style="display:block">ยังไม่มีรุ่น <a class="btn sm pri" href="#data">ไปเพิ่มที่หน้าแก้ไขข้อมูล</a></li>';
 }
 function pp(v,cl){if(v===null)return`<span class="pp ${cl}"><span style="color:var(--mute)">บาย</span></span>`;return`<span class="pp ${cl}">${logo(v.s,26)}<span>${esc(main(v))}${sub(v)?` <small style="color:var(--mute)">(${esc(sub(v))})</small>`:''}</span></span>`}
 
@@ -555,15 +557,16 @@ document.addEventListener('click',e=>{
   if(t.dataset.vlive){const v=S.videos[t.dataset.vlive];if(v){v.live=!v.live;put('videos/'+t.dataset.vlive,v);render()}return}
   if(t.dataset.vdel){const id=t.dataset.vdel;arm(t,()=>{delete S.videos[id];drop('videos/'+id);render()});return}
   if(t.dataset.sort){smSort=t.dataset.sort;render();return}
+  if(t.dataset.undraw){const id=t.dataset.undraw;arm(t,()=>{const c=S.classes[id];if(!c)return;if(AR&&AR.queue.includes(id)){AR=null}
+    ['slots','win','how','revealed','drawnFrom','drawnAt','clash'].forEach(k=>delete c[k]);c.slots=[];c.win={};c.how={};saveClass(id);toast('ยกเลิกผลสุ่มรุ่น '+c.name+' แล้ว')});return}
   if(t.dataset.resume){startReveal([t.dataset.resume]);return}
   if(t.dataset.drawc){
     const id=t.dataset.drawc,c=S.classes[id],go=()=>{if(drawClass(id)){startReveal([id])}else toast('ต้องมีอย่างน้อย 2 และไม่เกิน 64 โรงเรียน')};
     if(Object.keys(c.win||{}).length||(c.slots||[]).length)arm(t,go);else go();return}
   if(t.id==='dr-all'){
-    const ids=sortedClasses().filter(([,c])=>(c.entries||[]).filter(e=>S.schools[e.s]).length>=2).map(([id])=>id);
-    if(!ids.length){toast('ยังไม่มีรุ่นที่มีโรงเรียนครบ 2 โรงเรียน');return}
-    const go=()=>{const done=ids.filter(drawClass);render();toast(`สุ่มจับสายแล้ว ${done.length} รุ่น`);if(done.length)startReveal(done)};
-    if(ids.some(id=>Object.keys(S.classes[id].win||{}).length||(S.classes[id].slots||[]).length))arm(t,go);else go();return}
+    if(AR){toast('รอให้เปิดสายรุ่นปัจจุบันจบก่อน');return}
+    const id=nextToDraw();if(!id){toast('ไม่มีรุ่นที่รอสุ่มแล้ว');return}
+    if(drawClass(id)){render();startReveal([id])}else toast('รุ่นนี้ต้องมี 2–64 โรงเรียน');return}
   if(t.id==='dr-adds'){
     const names=$('#dr-news').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!names.length){toast('พิมพ์ชื่อโรงเรียนก่อน');return}
     let add=0;const ids=[];
