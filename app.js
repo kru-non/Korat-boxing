@@ -1,4 +1,4 @@
-window.EMBED_OK=true;
+window.EMBED_OK=true;window.RULES_PDF='rules.pdf';
 let authUser=null,fbAuth=null;
 {
 const $=s=>document.querySelector(s);
@@ -16,7 +16,7 @@ const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');cle
 const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){toast('เบราว์เซอร์นี้เก็บข้อมูลไม่ได้')}};
 const chains={};
 function put(path,obj){
-  if(/^(classes|schools|videos)\//.test(path))obj.upd=Date.now();
+  if(/^(classes|schools|videos|schedule)\//.test(path))obj.upd=Date.now();
   if(!db){saveLocal();return}
   chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).set(obj)).catch(e=>{
     if(e&&(e.code==='permission-denied'||e.code==='invalid_argument')){toast('ไม่มีสิทธิ์บันทึก กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแล')}
@@ -96,12 +96,12 @@ function chips(el){
 }
 const isView=()=>!!window.VIEWER_ONLY||/^#view-/.test(location.hash);
 const staff=()=>canWrite&&!isView();
-function page(){const p=(location.hash||'#summary').slice(1).replace(/^view-/,'');return['bracket','summary','entries','live','draw','results','data'].includes(p)?p:'summary'}
+function page(){const p=(location.hash||'#summary').slice(1).replace(/^view-/,'');return['bracket','summary','schedule','entries','live','draw','order','results','data'].includes(p)?p:'summary'}
 
 function render(){
   ensureCur();
   let p=page();
-  if(!staff()&&!['bracket','summary','entries','live'].includes(p))p='summary';
+  if(!staff()&&!['bracket','summary','schedule','entries','live'].includes(p))p='summary';
   const v=isView();
   document.querySelectorAll('nav a[data-p]').forEach(a=>{a.classList.toggle('on',a.dataset.p===p);a.hidden=a.classList.contains('edit')&&!staff();a.setAttribute('href',(v?'#view-':'#')+a.dataset.p)});
   const vb=$('#vm-btn');vb.hidden=!canWrite||v;$('#vm-copy').hidden=!canWrite||v;vb.textContent='เปิดหน้าผู้ชม';vb.setAttribute('href','viewer.html');vb.setAttribute('target','_blank');const ab=$('#auth-btn');if(ab){ab.hidden=!!window.VIEWER_ONLY||mode==='local'||mode==='loading';ab.textContent=authUser?'ออกจากระบบ':'เข้าสู่ระบบผู้ดูแล'}
@@ -110,7 +110,7 @@ function render(){
   if(mode!=='loading'&&lastUpd())$('#st').textContent+=' · อัปเดตข้อมูลล่าสุด '+fmt(lastUpd());
   try{localStorage.setItem(LK+'-cur',cur||'')}catch(e){}
   if(mode==='loading')return;
-  if(p==='bracket')renderBracket();else if(p==='summary')renderSummary();else if(p==='draw')renderDraw();else if(p==='data'){renderData();renderVidAdmin()}else if(p==='live')renderLive();else if(p==='entries')renderEntries();else renderResults();
+  if(p==='bracket')renderBracket();else if(p==='summary')renderSummary();else if(p==='draw')renderDraw();else if(p==='data'){renderData();renderVidAdmin();renderSchedAdmin()}else if(p==='live')renderLive();else if(p==='entries')renderEntries();else if(p==='schedule')renderSchedule();else if(p==='order')renderOrder();else renderResults();
   arBar();
 }
 
@@ -209,11 +209,12 @@ function renderDraw(){
     const n=(c.entries||[]).filter(e=>S.schools[e.s]).length,drawn=c.slots&&c.slots.length,m=drawn?c.slots.length/2:0;
     const part=drawn&&c.revealed!=null&&c.revealed<m,stale=drawn&&c.drawnFrom!==entKey(c),res=Object.keys(c.win||{}).length;
     return `<li class="${id===cur?'on':''}"><div class="nm"><b>${esc(c.name)}</b><span>${n} โรงเรียน · ${statusOf(c)[0]}</span>${stale?'<span class="w">โรงเรียนเปลี่ยนหลังจับสาย ควรสุ่มใหม่</span>':''}${res?'<span>มีผลการชกแล้ว ถ้าสุ่มใหม่ผลเดิมจะถูกล้าง</span>':''}<div class="schips">${(c.entries||[]).filter(e=>S.schools[e.s]).map(e=>`<span>${logo(e.s,22)}${esc(sname(e.s))}${e.n?` <small>${esc(e.n)}</small>`:''}</span>`).join('')||'<span>ยังไม่ได้เลือกโรงเรียน</span>'}</div></div>
-      <div class="row"><a class="btn sm" href="#data" data-c="${esc(id)}">แก้ไขรายชื่อ</a>${part?`<button class="btn sm pri" data-resume="${esc(id)}">เปิดสายต่อ (${c.revealed}/${m})</button>`:''}${drawn?`<a class="btn sm" href="#bracket" data-c="${esc(id)}">ดูผัง</a>`:''}<button class="btn sm" data-drawc="${esc(id)}" ${n<2?'disabled title="ต้องมีอย่างน้อย 2 โรงเรียน"':''}>${drawn?'สุ่มใหม่รุ่นนี้':'สุ่มรุ่นนี้'}</button>${drawn?`<button class="btn sm warn" data-undraw="${esc(id)}">ยกเลิกผลสุ่ม</button>`:''}</div></li>`}).join(''):'<li class="empty" style="display:block">ยังไม่มีรุ่น <a class="btn sm pri" href="#data">ไปเพิ่มที่หน้าแก้ไขข้อมูล</a></li>';
+      <div class="row"><a class="btn sm" href="#data" data-c="${esc(id)}">แก้ไขรายชื่อ</a>${part?`<button class="btn sm pri" data-resume="${esc(id)}">เปิดสายต่อ (${c.revealed}/${m})</button>`:''}${drawn?`<a class="btn sm" href="#bracket" data-c="${esc(id)}">ดูผัง</a>`:''}<button class="btn sm" data-drawc="${esc(id)}" ${n<2?'disabled title="ต้องมีอย่างน้อย 2 โรงเรียน"':''}>${drawn?'สุ่มใหม่รุ่นนี้':'สุ่มรุ่นนี้'}</button>${drawn?`<button class="btn sm" data-xcls="${esc(id)}">⬇ Excel</button><button class="btn sm warn" data-undraw="${esc(id)}">ยกเลิกผลสุ่ม</button>`:''}</div></li>`}).join(''):'<li class="empty" style="display:block">ยังไม่มีรุ่น <a class="btn sm pri" href="#data">ไปเพิ่มที่หน้าแก้ไขข้อมูล</a></li>';
 }
 function pp(v,cl){if(v===null)return`<span class="pp ${cl}"><span style="color:var(--mute)">บาย</span></span>`;return`<span class="pp ${cl}">${logo(v.s,26)}<span>${esc(main(v))}${sub(v)?` <small style="color:var(--mute)">(${esc(sub(v))})</small>`:''}</span></span>`}
 
 function renderResults(){
+  const OSQ=(S.order&&S.order.pub)?ordLayout(S.order.pub).seq:{};
   {const L=sortedClasses(),sel=$('#rs-sel');sel.innerHTML=L.length?L.map(([id,c])=>`<option value="${esc(id)}" ${id===cur?'selected':''}>${esc(c.name)} · ${statusOf(c)[0]}</option>`).join(''):'<option>ยังไม่มีรุ่น</option>';sel.disabled=!L.length}
   const c=S.classes[cur];
   if(!c){emptyClasses('#rs-body');return}
@@ -222,14 +223,14 @@ function renderResults(){
   if(rounds[0].some(M=>M.hid)){$('#rs-body').innerHTML=`<div class="card empty">รุ่นนี้ยังเปิดสายไม่ครบ (${c.revealed}/${rounds[0].length} คู่)<br><br><button class="btn pri" id="dr-resume">เปิดสายต่อ</button></div>`;return}
   const all=rounds.flat().filter(M=>!M.bye),done=all.filter(M=>M.ws!==null).length;
   let h=`<div class="rbar"><div class="row" style="flex:1 1 300px"><b class="kan">${esc(c.name)}</b><span class="hint" style="margin:0">ตัดสินแล้ว ${done}/${all.length} คู่${c.upd?` · อัปเดต ${fmt(c.upd)}`:''}</span><div class="prog" aria-hidden="true"><i style="width:${all.length?done/all.length*100:0}%"></i></div></div>
-    <div class="row"><label class="ck"><input type="checkbox" id="rs-open" ${onlyOpen?'checked':''}> เฉพาะคู่ที่ยังไม่ตัดสิน</label><button class="btn sm warn" id="rs-clear" ${done?'':'disabled'}>ล้างผลทั้งรุ่น</button></div></div>`;
+    <div class="row"><label class="ck"><input type="checkbox" id="rs-open" ${onlyOpen?'checked':''}> เฉพาะคู่ที่ยังไม่ตัดสิน</label><button class="btn sm" data-xcls="${esc(cur)}">⬇ Excel รุ่นนี้</button><button class="btn sm" data-xall="1">⬇ Excel ทุกรุ่น</button><button class="btn sm warn" id="rs-clear" ${done?'':'disabled'}>ล้างผลทั้งรุ่น</button></div></div>`;
   rounds.forEach(rd=>{
     const list=rd.filter(M=>!M.bye&&(!onlyOpen||M.ws===null));
     if(!list.length)return;
     h+=`<h3 class="rh">${roundName(rd.length)}</h3><div class="bouts">${list.map(M=>{
       const ready=M.a&&M.b;
       const side=(v,s)=>v?`<button class="side c${s} ${M.ws===s?'win':M.ws!==null?'lose':''}" data-k="${M.k}" data-s="${s}" aria-pressed="${M.ws===s}">${logo(v.s,40)}<span class="nm"><b>${esc(main(v))}</b>${sub(v)?`<small>${esc(sub(v))}</small>`:''}</span><em>${M.ws===s?'ชนะ':''}</em></button>`:`<div class="wait">${s?'มุมน้ำเงิน':'มุมแดง'}: รอผลคู่ก่อนหน้า</div>`;
-      return `<div class="bout ${M.ws!==null?'done':''}"><div class="hd"><span>คู่ที่ ${M.no}</span><span>${M.ws!==null?'ตัดสินแล้ว':ready?'แตะชื่อผู้ชนะ':'รอคู่ชก'}</span></div>${side(M.a,0)}${side(M.b,1)}
+      return `<div class="bout ${M.ws!==null?'done':''}"><div class="hd"><span>คู่ที่ ${M.no}${(()=>{const it=OSQ[cur+'|'+M.k];return it?` · ลำดับ ${it.n} · วันที่ ${it.di+1} ${it.time}`:''})()}</span><span>${M.ws!==null?'ตัดสินแล้ว':ready?'แตะชื่อผู้ชนะ':'รอคู่ชก'}</span></div>${side(M.a,0)}${side(M.b,1)}
         ${M.ws!==null?`<select data-how="${M.k}" aria-label="วิธีชนะ คู่ที่ ${M.no}">${HOW.map(([v,l])=>`<option value="${v}" ${M.how===v?'selected':''}>${l}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`;
   });
   if(onlyOpen&&done===all.length)h+='<div class="card empty">ตัดสินครบทุกคู่แล้ว</div>';
@@ -419,7 +420,7 @@ function renderSchool(){
   </div>`;
 }
 
-function backupJSON(){return JSON.stringify({app:'korat-boxing',version:1,at:Date.now(),schools:S.schools,classes:S.classes,videos:S.videos||{}})}
+function backupJSON(){return JSON.stringify({app:'korat-boxing',version:1,at:Date.now(),schools:S.schools,classes:S.classes,videos:S.videos||{},schedule:S.sched||null,order:S.order||null})}
 function importBackup(txt){
   let d;try{d=JSON.parse(txt)}catch(e){toast('ข้อมูลไม่ใช่ JSON ที่ถูกต้อง');return}
   if(!d||typeof d!=='object'||typeof d.schools!=='object'||typeof d.classes!=='object'){toast('ไม่พบข้อมูลโรงเรียนหรือรุ่นในข้อมูลสำรอง');return}
@@ -427,6 +428,8 @@ function importBackup(txt){
   Object.entries(d.schools).forEach(([id,v])=>{if(ok(id)&&v&&typeof v.name==='string'){S.schools[id]={name:v.name,logo:typeof v.logo==='string'?v.logo:''};put('schools/'+id,S.schools[id]);ns++}});
   Object.entries(d.classes).forEach(([id,v])=>{if(ok(id)&&v&&typeof v.name==='string'){S.classes[id]=JSON.parse(JSON.stringify(v));put('classes/'+id,S.classes[id]);nc++}});
   if(d.videos&&typeof d.videos==='object')Object.entries(d.videos).forEach(([id,v])=>{if(ok(id)&&v&&fbOk(v.url)){S.videos[id]={date:String(v.date||''),title:String(v.title||''),url:v.url,live:!!v.live,order:+v.order||0};put('videos/'+id,S.videos[id])}});
+  if(d.schedule&&Array.isArray(d.schedule.days)&&Array.isArray(d.schedule.cats)){S.sched=JSON.parse(JSON.stringify(d.schedule));put('schedule/main',S.sched)}
+  if(d.order&&typeof d.order==='object'){S.order=JSON.parse(JSON.stringify(d.order));put('schedule/order',S.order)}
   lastCls=null;render();toast(`นำเข้าข้อมูลสำรองแล้ว: โรงเรียน ${ns} แห่ง · ${nc} รุ่น`);
 }
 
@@ -485,6 +488,176 @@ function renderEntries(){
     return `<div class="card encard"><h3>${esc(c.name)}</h3><p class="sub">${ents.length} โรงเรียน · ${statusOf(c)[0]}</p><ul class="enlist">${list.map((e,i)=>{const st=entryStatus(c,e.s);return `<li><span class="n">${i+1}</span>${logo(e.s,34)}<span class="ewho"><b>${hl(e.n||'ไม่ระบุชื่อนักกีฬา')}</b><span>${hl(sname(e.s))}</span></span><span class="est ${st.k}">${esc(st.t)}</span></li>`}).join('')}</ul></div>`}).join('');
   $('#en-body').innerHTML=cards||`<div class="card empty">${L.length?'ไม่พบชื่อที่ค้นหา':'ยังไม่มีรุ่นการแข่งขัน'}</div>`;
   $('#en-sum').textContent=L.length?(q?`พบ ${shown} รายชื่อ`:`ทั้งหมด ${L.length} รุ่น · ${total} รายชื่อ`):'';
+}
+
+const DEF_SCHED={period:'ระหว่างวันที่ 17–19 ธันวาคม 2569',venue:'โรงยิมมวยสากล (NPW Gym) โรงเรียนหนองบุญมากประสงค์วิทยา',days:[{date:'2026-12-17',note:''},{date:'2026-12-18',note:'ชิงชนะเลิศ รุ่นยุวชนหญิง และรุ่นเยาวชนหญิง'},{date:'2026-12-19',note:'ชิงชนะเลิศ รุ่นยุวชนชาย และรุ่นเยาวชนชาย'}],
+  cats:[{name:'ยุวชนชาย',counts:[24,14,9]},{name:'ยุวชนหญิง',counts:[4,8,0]},{name:'เยาวชนชาย',counts:[20,6,9]},{name:'เยาวชนหญิง',counts:[3,3,0]}],
+  notes:['รุ่นยุวชนหญิง และรุ่นเยาวชนหญิง ชิงชนะเลิศในวันที่ 18 ธันวาคม 2569','รุ่นยุวชนชาย และรุ่นเยาวชนชาย ชิงชนะเลิศในวันที่ 19 ธันวาคม 2569']};
+let SD=null,SDdirty=false;
+const schedData=()=>(S.sched&&Array.isArray(S.sched.days)&&S.sched.days.length)?S.sched:DEF_SCHED;
+const ymdToday=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const shortDate=d=>{try{return new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'})}catch(e){return d}};
+const num=v=>Math.max(0,parseInt(v,10)||0);
+function renderSchedule(){
+  const d=schedData(),td=ymdToday(),nd=d.days.length;
+  const per=d.period!==undefined?d.period:DEF_SCHED.period,ven=d.venue!==undefined?d.venue:DEF_SCHED.venue;
+  $('#sc-venue').hidden=false;
+  $('#sc-venue').innerHTML=(per?`<div><small>วันแข่งขัน</small><b>${esc(per)}</b></div>`:'')+(ven?`<div><small>สถานที่</small><b>${esc(ven)}</b></div>`:'')+(window.RULES_PDF?`<a class="btn rbtn" href="${esc(window.RULES_PDF)}" target="_blank" rel="noopener">📄 ระเบียบการแข่งขัน</a>`:`<button class="btn rbtn" id="sc-rules">📄 ระเบียบการแข่งขัน</button>`);
+  const dayTot=d.days.map((_,i)=>d.cats.reduce((a,c)=>a+num((c.counts||[])[i]),0)),grand=dayTot.reduce((a,b)=>a+b,0);
+  $('#sc-days').innerHTML=d.days.map((x,i)=>{const st=x.date===td?'today':x.date<td?'past':'';
+    return `<div class="dcard ${st}">${st==='today'?'<span class="tag">วันนี้</span>':st==='past'?'<span class="tag">ผ่านไปแล้ว</span>':''}<span class="dn">วันที่ ${i+1} ของการแข่งขัน</span><span class="dd">${esc(thDate(x.date))}</span><span class="dt">${dayTot[i]}<small>คู่</small></span>${x.note?`<span class="dnote">${esc(x.note)}</span>`:''}</div>`}).join('');
+  const cell=n=>n?n:'<span class="z">-</span>';
+  $('#sc-table').innerHTML=`<table class="sch"><thead><tr><th>รุ่น</th>${d.days.map(x=>`<th class="${x.date===td?'today':''}">${esc(shortDate(x.date))}</th>`).join('')}<th>รวมคู่</th></tr></thead><tbody>${d.cats.map(c=>{const t=d.days.reduce((a,_,i)=>a+num((c.counts||[])[i]),0);return `<tr><td>${esc(c.name)}</td>${d.days.map((_,i)=>`<td>${cell(num((c.counts||[])[i]))}</td>`).join('')}<td class="tot">${t}</td></tr>`}).join('')}</tbody><tfoot><tr><td>รวมคู่</td>${dayTot.map(n=>`<td>${n}</td>`).join('')}<td class="tot">${grand}</td></tr></tfoot></table>`;
+  $('#sc-notes').innerHTML=(d.notes||[]).filter(Boolean).map(n=>`<li>${esc(n)}</li>`).join('');
+  renderScheduleOrder();
+}
+function renderSchedAdmin(){
+  const box=$('#sc-ed');if(!box)return;
+  if(box.contains(document.activeElement)||['sc-notes-in','sc-per','sc-ven'].includes(document.activeElement&&document.activeElement.id))return;
+  if(!SD)SD=JSON.parse(JSON.stringify(schedData()));
+  box.innerHTML=`<table class="sed"><thead><tr><th>รุ่น</th>${SD.days.map((x,i)=>`<th>วันที่ ${i+1}<input type="date" data-sdd="${i}" value="${esc(x.date)}" aria-label="วันที่ ${i+1}"><input type="text" data-sdn="${i}" value="${esc(x.note||'')}" placeholder="หมายเหตุ เช่น ชิงชนะเลิศ" aria-label="หมายเหตุวันที่ ${i+1}" style="margin-top:4px"></th>`).join('')}<th></th></tr></thead><tbody>${SD.cats.map((c,ci)=>`<tr><td><input type="text" data-scn="${ci}" value="${esc(c.name)}" aria-label="ชื่อรุ่น"></td>${SD.days.map((_,i)=>`<td><input type="number" min="0" inputmode="numeric" data-scc="${ci}-${i}" value="${num((c.counts||[])[i])||''}" aria-label="${esc(c.name)} วันที่ ${i+1}"></td>`).join('')}<td><button class="btn sm warn" data-scdel="${ci}" aria-label="ลบรุ่น ${esc(c.name)}">ลบ</button></td></tr>`).join('')}</tbody></table>`;
+  $('#sc-notes-in').value=(SD.notes||[]).join('\n');
+  if(SD.period===undefined)SD.period=DEF_SCHED.period;if(SD.venue===undefined)SD.venue=DEF_SCHED.venue;
+  if(document.activeElement!==$('#sc-per'))$('#sc-per').value=SD.period;if(document.activeElement!==$('#sc-ven'))$('#sc-ven').value=SD.venue;
+  $('#sc-st').textContent=SDdirty?'มีการแก้ไขที่ยังไม่บันทึก':(S.sched&&S.sched.upd?'บันทึกล่าสุด '+fmt(S.sched.upd):'ยังใช้ข้อมูลตามเอกสารกำหนดการ (ยังไม่เคยบันทึก)');
+}
+function sdTouch(){SDdirty=true;const st=$('#sc-st');if(st)st.textContent='มีการแก้ไขที่ยังไม่บันทึก'}
+
+const ORD_CFG={start:'09:00',min:10,lf:'12:00',lt:'13:00'};
+const ordCfg=()=>Object.assign({},ORD_CFG,(S.order&&S.order.cfg)||{});
+const t2m=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
+const m2t=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function catOf(name){const d=schedData(),n=nrm(name).replace(/^รุ่น\s*/,'');let best=-1,len=0;d.cats.forEach((c,i)=>{const cn=nrm(c.name).replace(/^รุ่น\s*/,'');if(cn&&n.includes(cn)&&cn.length>len){best=i;len=cn.length}});return best}
+function boutAt(cid,k){const c=S.classes[cid];if(!c)return null;const rounds=derive(c);const[r,i]=k.split('-').map(Number);const M=rounds[r]&&rounds[r][i];return M&&!M.bye?{c,cid,M,rounds}:null}
+function allBouts(){const out=[];sortedClasses().forEach(([cid,c])=>{const rounds=derive(c);if(!rounds.length||rounds[0].some(M=>M.hid))return;rounds.forEach(rd=>rd.forEach(M=>{if(!M.bye)out.push({c:cid,k:M.k})}))});return out}
+function genOrder(){
+  const d=schedData(),nd=d.days.length,days=d.days.map(x=>({date:x.date,items:[]}));
+  sortedClasses().forEach(([cid,c])=>{
+    const rounds=derive(c);if(!rounds.length||rounds[0].some(M=>M.hid))return;
+    const ci=catOf(c.name);let fd=nd-1;
+    if(ci>=0){const cnt=d.cats[ci].counts||[];for(let i=nd-1;i>=0;i--){if(num(cnt[i])>0){fd=i;break}}}
+    const R=rounds.length;
+    rounds.forEach((rd,r)=>{const day=Math.max(0,fd-(R-1-r));rd.forEach(M=>{if(!M.bye)days[day].items.push({c:cid,k:M.k,st:R-1-r})})});
+  });
+  const ord=Object.fromEntries(sortedClasses().map(([id],i)=>[id,i]));
+  days.forEach(D=>{
+    const byStage={};D.items.forEach(x=>{(byStage[x.st]=byStage[x.st]||[]).push(x)});
+    const out=[];Object.keys(byStage).map(Number).sort((a,b)=>b-a).forEach(st=>{
+      const q={};byStage[st].forEach(x=>{(q[x.c]=q[x.c]||[]).push(x)});
+      const cls=Object.keys(q).sort((a,b)=>ord[a]-ord[b]);let left=true;
+      while(left){left=false;cls.forEach(cid=>{if(q[cid].length){out.push({c:cid,k:q[cid].shift().k});left=true}})}
+    });
+    D.items=out;
+  });
+  return{days};
+}
+function ordLayout(o){
+  const cfg=ordCfg(),seq={};let n=0;
+  const days=(o&&o.days||[]).map((D,di)=>{let t=t2m(cfg.start)||540;const lf=t2m(cfg.lf),lt=t2m(cfg.lt),mn=Math.max(1,num(cfg.min)||10);
+    const items=(D.items||[]).map((x,ix)=>{if(lf!=null&&lt!=null&&t>=lf&&t<lt)t=lt;const it={...x,di,ix,time:m2t(t),n:++n,b:boutAt(x.c,x.k)};t+=mn;seq[x.c+'|'+x.k]=it;return it});
+    return{date:D.date,items}});
+  return{days,seq};
+}
+function srcInfo(L,it,side){if(!it.b)return null;const{M,rounds,cid}=it.b;if(M.r===0)return null;const src=rounds[M.r-1][2*M.i+side];if(!src||src.bye)return null;return L.seq[cid+'|'+src.k]||{missing:true}}
+function sideHtml(L,it,side){const v=side?it.b.M.b:it.b.M.a;const M=it.b.M;
+  if(v)return `<div class="oside c${side} ${M.ws===side?'win':''}">${logo(v.s,30)}<span><b>${esc(main(v))}${M.ws===side?' ✓':''}</b>${sub(v)?`<small>${esc(sub(v))}</small>`:''}</span></div>`;
+  const s=srcInfo(L,it,side);return `<div class="oside c${side} tbd"><span><b>${s&&s.n?'ผู้ชนะคู่ลำดับ '+s.n:'รอผลคู่ก่อนหน้า'}</b></span></div>`}
+function itemWarn(L,it){if(!it.b)return{lv:'err',t:'คู่นี้ไม่มีแล้ว (รุ่นถูกสุ่มใหม่หรือยกเลิก) กดจัดใหม่'};let w=null;
+  [0,1].forEach(side=>{const s=srcInfo(L,it,side);if(!s)return;if(s.missing){w={lv:'err',t:'คู่ก่อนหน้ายังไม่อยู่ในลำดับ'};return}
+    if(s.di>it.di||(s.di===it.di&&s.ix>it.ix)){w={lv:'err',t:'ต้องแข่งหลังคู่ลำดับ '+s.n};return}
+    if(s.di===it.di&&it.ix-s.ix<4&&(!w||w.lv!=='err'))w={lv:'warn',t:'พักน้อย ห่างจากคู่ลำดับ '+s.n+' แค่ '+(it.ix-s.ix)+' คู่'}});return w}
+function roundLabel(b){return b?roundName(b.rounds[b.M.r].length):''}
+function renderOrder(){
+  const cfg=ordCfg(),o=S.order||{},dr=o.draft,pub=o.pub;
+  [['or-start','start'],['or-min','min'],['or-lf','lf'],['or-lt','lt']].forEach(([id,k])=>{const el=$('#'+id);if(document.activeElement!==el)el.value=cfg[k]});
+  const same=dr&&pub&&JSON.stringify(dr.days)===JSON.stringify(pub.days);
+  $('#or-stat').innerHTML=pub?(same?'<span class="ostat ok">อนุมัติและเผยแพร่แล้ว</span>':'<span class="ostat dr">มีร่างที่แก้หลังเผยแพร่ ยังไม่อนุมัติ</span>'):(dr?'<span class="ostat dr">ร่าง ยังไม่เผยแพร่</span>':'<span class="ostat">ยังไม่ได้จัดลำดับ</span>');
+  $('#or-ok').disabled=!dr||same;$('#or-unpub').disabled=!pub;$('#or-clear').disabled=!dr;
+  if(!dr){$('#or-body').innerHTML='<div class="card empty">กด "จัดลำดับอัตโนมัติ" เพื่อสร้างร่างลำดับการแข่งจากกำหนดการและสายที่จับแล้ว</div>';$('#or-msg').innerHTML='';return}
+  const L=ordLayout(dr),inOrder=new Set(Object.keys(L.seq)),missing=allBouts().filter(x=>!inOrder.has(x.c+'|'+x.k)).length;
+  const sd=schedData();
+  $('#or-msg').innerHTML=missing?`<div class="warnbox">มีคู่ที่ยังไม่อยู่ในลำดับ ${missing} คู่ (เช่น รุ่นที่เพิ่งสุ่ม) กด "จัดลำดับอัตโนมัติ" เพื่อจัดใหม่</div>`:'';
+  $('#or-body').innerHTML=L.days.map((D,di)=>{
+    const cnt={};D.items.forEach(it=>{if(it.b){const ci=catOf(it.b.c.name);cnt[ci]=(cnt[ci]||0)+1}});
+    const quota=sd.cats.map((c,ci)=>{const want=num((c.counts||[])[di]),got=cnt[ci]||0;return want||got?`<span class="${want!==got?'bad':''}">${esc(c.name)} ${got}/${want}</span>`:''}).join('')+(cnt[-1]?`<span>อื่นๆ ${cnt[-1]}</span>`:'');
+    return `<div class="card oday"><h3>วันที่ ${di+1} · ${esc(thDate(D.date))} · ${D.items.length} คู่</h3><div class="oquota" title="จัดได้/ตามกำหนดการ">${quota}</div><div class="olist">${D.items.map(it=>{const w=itemWarn(L,it);
+      return `<div class="arow ${w?w.lv:''}"><div class="tm"><b>${it.time}</b><br><small class="hint">ลำดับ ${it.n}</small></div><div class="bd"><span class="cl">${it.b?esc(it.b.c.name)+' · '+roundLabel(it.b):'—'}</span>${it.b?`<span>${sideTxt(L,it,0)} <span class="vsx">พบ</span> ${sideTxt(L,it,1)}</span>`:''}${w?`<span class="w">⚠ ${esc(w.t)}</span>`:''}</div><div class="ctl"><button class="btn sm" data-omv="${di}-${it.ix}-up" aria-label="เลื่อนขึ้น" ${it.ix?'':'disabled'}>▲</button><button class="btn sm" data-omv="${di}-${it.ix}-dn" aria-label="เลื่อนลง" ${it.ix<D.items.length-1?'':'disabled'}>▼</button><select data-oday="${di}-${it.ix}" aria-label="ย้ายไปวัน">${L.days.map((x,j)=>`<option value="${j}" ${j===di?'selected':''}>วันที่ ${j+1}</option>`).join('')}</select></div></div>`}).join('')||'<p class="hint">ไม่มีคู่ในวันนี้</p>'}</div></div>`}).join('');
+}
+function sideTxt(L,it,side){const v=side?it.b.M.b:it.b.M.a;if(v)return esc(main(v))+(sub(v)?' ('+esc(sub(v))+')':'');const s=srcInfo(L,it,side);return '<span class="hint" style="margin:0">'+(s&&s.n?'ผู้ชนะลำดับ '+s.n:'รอผล')+'</span>'}
+function saveOrder(){S.order=S.order||{};put('schedule/order',S.order);render()}
+let scDay=null;
+function renderScheduleOrder(){
+  const wrap=$('#sc-ordwrap'),pub=S.order&&S.order.pub;wrap.hidden=!pub;if(!pub)return;
+  const L=ordLayout(pub),td=ymdToday();
+  if(scDay==null||!L.days[scDay]){const i=L.days.findIndex(D=>D.date===td);scDay=i>=0?i:0}
+  $('#sc-day').innerHTML=L.days.map((D,i)=>`<option value="${i}" ${i===scDay?'selected':''}>วันที่ ${i+1} · ${esc(shortDate(D.date))} (${D.items.length} คู่)</option>`).join('');
+  const D=L.days[scDay];
+  $('#sc-ord').innerHTML=D&&D.items.length?`<div class="olist">${D.items.filter(it=>it.b).map(it=>`<div class="orow ${it.b.M.ws!==null?'done':''}"><div class="tm"><b>${it.time}</b><small>ลำดับ ${it.n}</small></div><div class="bd"><span class="cl">${esc(it.b.c.name)} <span>· ${roundLabel(it.b)}${it.b.M.ws!==null?' · จบแล้ว':''}</span></span><div class="vs3">${sideHtml(L,it,0)}<span class="vsx">พบ</span>${sideHtml(L,it,1)}</div></div></div>`).join('')}</div>`:'<div class="empty">ไม่มีคู่แข่งในวันนี้</div>';
+}
+
+let rulesOpen=false;
+function showRules(){rulesOpen=true;const el=$('#sd');el.hidden=false;document.body.style.overflow='hidden';
+  el.innerHTML=`<div class="sd-in" role="dialog" aria-modal="true" aria-label="ระเบียบการแข่งขัน"><div class="sd-top"><div class="sd-h"><h2>ระเบียบการแข่งขันกีฬามวยสากลสมัครเล่น</h2><span class="hint" style="margin:0">6 หน้า · เลื่อนลงเพื่ออ่าน</span></div><button class="sd-x" id="sd-close" aria-label="ปิด">✕</button></div><div class="rpages">${[1,2,3,4,5,6].map(i=>`<img src="rules/p${i}.webp" alt="ระเบียบการแข่งขัน หน้า ${i}" loading="lazy" width="1190" height="1540">`).join('')}</div><div class="sd-foot"><button class="btn big" id="sd-close2">ปิด</button></div></div>`;
+  const b=$('#sd-close');if(b)b.focus()}
+function closeRules(){rulesOpen=false;const el=$('#sd');el.hidden=true;el.innerHTML='';document.body.style.overflow=''}
+
+const xName=v=>v===null?'บาย':v?sname(v.s)||v.n||'':'';
+const xAth=v=>v&&sname(v.s)?(v.n||''):'';
+const HOWL=Object.fromEntries(HOW.map(([k,l])=>[k,l]));
+function classRows(cid,c,OSQ){
+  const rounds=derive(c),rows=[];if(!rounds.length)return rows;
+  rounds.forEach((rd,r)=>rd.forEach((M,i)=>{
+    const src=side=>r?rounds[r-1][2*i+side]:null;
+    const sideV=(v,side)=>{if(v!==undefined)return[xName(v),xAth(v)];const sm=src(side);return['ผู้ชนะคู่ที่ '+(sm&&sm.no||'?'),'']};
+    if(M.hid){rows.push([c.name,M.bye?'บาย':M.no,roundName(rd.length),'รอเปิดสาย','','','','','','','','','']);return}
+    const a=sideV(M.a,0),b=sideV(M.b,1),it=OSQ[cid+'|'+M.k];
+    const w=M.ws!==null&&M.w?[xName(M.w),xAth(M.w)]:['',''];
+    rows.push([c.name,M.bye?'บาย':M.no,roundName(rd.length),a[0],a[1],b[0],b[1],w[0],w[1],M.bye?'ผ่านบาย':(M.how?HOWL[M.how]||M.how:(M.ws!==null?'ชนะ':'')),it?it.n:'',it?thDate(it.date||''):'',it?it.time:'']);
+  }));
+  return rows;
+}
+const XH=['รุ่น','คู่ที่','รอบ','มุมแดง: โรงเรียน','มุมแดง: นักกีฬา','มุมน้ำเงิน: โรงเรียน','มุมน้ำเงิน: นักกีฬา','ผู้ชนะ: โรงเรียน','ผู้ชนะ: นักกีฬา','วิธีชนะ','ลำดับแข่ง','วันแข่ง','เวลา'];
+const XW=[24,7,14,26,24,26,24,26,24,22,9,28,8];
+function sheetOf(aoa,widths){const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=widths.map(w=>({wch:w}));return ws}
+function sheetName(n,used){let b=String(n).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)||'Sheet';let x=b,k=2;while(used.has(x)){x=b.slice(0,28)+' '+k++}used.add(x);return x}
+function orderSeq(){const p=S.order&&S.order.pub;if(!p)return{};const L=ordLayout(p),o={};L.days.forEach(D=>D.items.forEach(it=>{o[it.c+'|'+it.k]={...it,date:D.date}}));return o}
+function medalSheet(L){const aoa=[['สรุปผลเหรียญรางวัลรายรุ่น'],[],['รุ่น','สถานะ','ทอง: โรงเรียน','ทอง: นักกีฬา','เงิน: โรงเรียน','เงิน: นักกีฬา','ทองแดง 1: โรงเรียน','ทองแดง 1: นักกีฬา','ทองแดง 2: โรงเรียน','ทองแดง 2: นักกีฬา']];
+  L.forEach(([,c])=>{const m=medalsOf(c),b=m?m.bronze:[];aoa.push([c.name,statusOf(c)[0],m?xName(m.gold||undefined):'',m?xAth(m.gold):'',m?xName(m.silver||undefined):'',m?xAth(m.silver):'',xName(b[0]||undefined),xAth(b[0]),xName(b[1]||undefined),xAth(b[1])])});
+  return sheetOf(aoa,[26,18,26,24,26,24,26,24,26,24])}
+function rankSheet(L){const T={},ent=new Set();L.forEach(([,c])=>(c.entries||[]).forEach(e=>{if(S.schools[e.s])ent.add(e.s)}));
+  (ent.size?[...ent]:Object.keys(S.schools)).forEach(sid=>T[sid]={g:0,s:0,b:0,w:0,n:0});
+  L.forEach(([,c])=>{(c.entries||[]).forEach(e=>{if(T[e.s])T[e.s].n++});const m=medalsOf(c);if(!m)return;const add=(v,k)=>{if(v&&T[v.s])T[v.s][k]++};add(m.gold,'g');add(m.silver,'s');m.bronze.forEach(v=>add(v,'b'));m.rounds.flat().forEach(M=>{if(!M.bye&&M.ws!==null&&M.w&&T[M.w.s])T[M.w.s].w++})});
+  const rows=Object.entries(T).sort((a,b)=>b[1].g-a[1].g||b[1].s-a[1].s||b[1].b-a[1].b||sname(a[0]).localeCompare(sname(b[0]),'th'));
+  const aoa=[['อันดับโรงเรียน (เรียงตามเหรียญ) · คะแนน ทอง 3 เงิน 2 ทองแดง 1'],[],['อันดับ','โรงเรียน','ลงแข่ง (รุ่น)','ชนะ (ไฟต์)','ทอง','เงิน','ทองแดง','รวมเหรียญ','คะแนน']];
+  rows.forEach(([sid,t],i)=>aoa.push([i+1,sname(sid),t.n,t.w,t.g,t.s,t.b,t.g+t.s+t.b,t.g*3+t.s*2+t.b]));return sheetOf(aoa,[8,32,12,11,7,7,9,11,9])}
+function stamp(){const t=new Date();return t.getFullYear()+543+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+const safeFile=n=>String(n).replace(/[^\p{L}\p{N}\p{M} ._-]+/gu,' ').replace(/\s+/g,' ').trim();
+async function saveXlsx(wb,fname){
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  let dl=null;try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}
+  if(dl){try{await dl.save({filename:fname,data:new Uint8Array(buf)});toast('บันทึกไฟล์แล้ว')}catch(e){toast(e&&e.code==='declined'?'ยกเลิกการบันทึก':'บันทึกไฟล์ไม่ได้ในหน้านี้ ลองเปิดบนคอมพิวเตอร์')}return}
+  if(window.claude&&claude.use&&!window.EMBED_OK){toast('หน้านี้ยังบันทึกไฟล์ไม่ได้');return}
+  const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('กำลังดาวน์โหลดไฟล์')}
+async function exportClass(cid){
+  const c=S.classes[cid];if(!c)return;try{await loadXLSX()}catch(e){toast('โหลดตัวสร้าง Excel ไม่ได้');return}
+  const OSQ=orderSeq(),wb=XLSX.utils.book_new(),used=new Set();
+  const rows=classRows(cid,c,OSQ);
+  XLSX.utils.book_append_sheet(wb,sheetOf([[c.name+' · สายการแข่งขันและผล'],['สถานะ: '+statusOf(c)[0]+(c.upd?' · อัปเดต '+fmt(c.upd):'')],[],XH,...rows],XW),sheetName('สายการแข่งขัน',used));
+  const ents=(c.entries||[]).filter(e=>S.schools[e.s]);
+  XLSX.utils.book_append_sheet(wb,sheetOf([['รายชื่อผู้เข้าแข่งขัน · '+c.name],[],['ลำดับ','โรงเรียน','นักกีฬา','ผลงาน'],...ents.map((e,i)=>[i+1,sname(e.s),e.n||'',entryStatus(c,e.s).t])],[8,32,28,22]),sheetName('รายชื่อ',used));
+  await saveXlsx(wb,safeFile('มวยสากล '+c.name+' '+stamp())+'.xlsx');
+}
+async function exportAll(){
+  try{await loadXLSX()}catch(e){toast('โหลดตัวสร้าง Excel ไม่ได้');return}
+  const L=sortedClasses();if(!L.length){toast('ยังไม่มีรุ่น');return}
+  const OSQ=orderSeq(),wb=XLSX.utils.book_new(),used=new Set();
+  XLSX.utils.book_append_sheet(wb,medalSheet(L),sheetName('สรุปเหรียญ',used));
+  XLSX.utils.book_append_sheet(wb,rankSheet(L),sheetName('อันดับโรงเรียน',used));
+  const all=[];L.forEach(([cid,c])=>all.push(...classRows(cid,c,OSQ)));
+  if(Object.keys(OSQ).length)all.sort((a,b)=>(a[10]||1e9)-(b[10]||1e9));
+  XLSX.utils.book_append_sheet(wb,sheetOf([['คู่การแข่งขันทั้งหมด'],[],XH,...all],XW),sheetName('คู่ทั้งหมด',used));
+  L.forEach(([cid,c])=>{const rows=classRows(cid,c,OSQ);XLSX.utils.book_append_sheet(wb,sheetOf([[c.name],['สถานะ: '+statusOf(c)[0]],[],XH,...rows],XW),sheetName(c.name,used))});
+  await saveXlsx(wb,safeFile('ผลการแข่งขันมวยสากล ทุกรุ่น '+stamp())+'.xlsx');
 }
 function startReveal(ids){AR={queue:ids.slice(),tok:0,paused:false,cracking:null};cur=ids[0];lastCls=null;if(location.hash!=='#bracket')location.hash='#bracket';render();arLoop(AR.tok=Math.random())}
 async function arLoop(tok){
@@ -561,7 +734,7 @@ function applyImport(){
   toast(`นำเข้าแล้ว ${IMP.groups.length} รุ่น (รุ่นใหม่ ${nc}) · โรงเรียนใหม่ ${ns} แห่ง`);
   IMP=null;$('#im-prev').innerHTML='';$('#im-paste').value='';lastCls=null;render();
 }
-document.addEventListener('click',e=>{if(e.target.id==='sd'&&smSchool){smSchool=null;renderSchool()}});
+document.addEventListener('click',e=>{if(e.target.id==='sd'&&rulesOpen){closeRules();return}if(e.target.id==='sd'&&smSchool){smSchool=null;renderSchool()}});
 document.addEventListener('click',e=>{
   if(e.target.closest('#stage')){if(RV&&!RV.auto)revealNext();return}
   const t=e.target.closest('button,a');if(!t)return;
@@ -578,6 +751,8 @@ document.addEventListener('click',e=>{
   if(t.id==='im-cancel'){IMP=null;$('#im-prev').innerHTML='';return}
   if(t.id==='im-copy'){(async()=>{try{await navigator.clipboard.writeText('โรงเรียน\tชื่อ-สกุล\tรุ่น\nโรงเรียนบ้านหนองบัว\tด.ช.สมชาย ใจดี\tชาย 48 กก.');toast('คัดลอกแล้ว วางในช่อง A1 ของ Excel ได้เลย')}catch(e){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}})();return}
   if(t.dataset.school){smSchool=t.dataset.school;renderSchool();const b=$('#sd-close');if(b)b.focus();return}
+  if(rulesOpen&&(t.id==='sd-close2'||t.id==='sd-close')){closeRules();return}
+  if(t.id==='sc-rules'){showRules();return}
   if(t.id==='sd-close2'||(e.target.id==='sd')){smSchool=null;renderSchool();return}
   if(t.id==='sd-close'){smSchool=null;renderSchool();return}
   if(t.dataset.vid){lvSel=t.dataset.vid;renderLive();if(innerWidth<900)window.scrollTo({top:0,behavior:'smooth'});return}
@@ -586,6 +761,18 @@ document.addEventListener('click',e=>{
     const id='v'+uid();S.videos[id]={date,title:title||'ถ่ายทอดสด',url,live:$('#vd-live').checked,order:Date.now()};put('videos/'+id,S.videos[id]);$('#vd-title').value='';$('#vd-url').value='';render();toast('เพิ่มลิงก์แล้ว');return}
   if(t.dataset.vlive){const v=S.videos[t.dataset.vlive];if(v){v.live=!v.live;put('videos/'+t.dataset.vlive,v);render()}return}
   if(t.dataset.vdel){const id=t.dataset.vdel;arm(t,()=>{delete S.videos[id];drop('videos/'+id);render()});return}
+  if(t.id==='sc-addday'){SD.days.push({date:'',note:''});SD.cats.forEach(c=>{c.counts=c.counts||[];c.counts.push(0)});sdTouch();renderSchedAdmin();return}
+  if(t.id==='sc-delday'){if(SD.days.length<=1)return;SD.days.pop();SD.cats.forEach(c=>{(c.counts||[]).length=SD.days.length});sdTouch();renderSchedAdmin();return}
+  if(t.id==='sc-addcat'){SD.cats.push({name:'รุ่นใหม่',counts:SD.days.map(()=>0)});sdTouch();renderSchedAdmin();return}
+  if(t.dataset.scdel){SD.cats.splice(+t.dataset.scdel,1);sdTouch();renderSchedAdmin();return}
+  if(t.id==='sc-save'){SD.notes=$('#sc-notes-in').value.split('\n').map(x=>x.trim()).filter(Boolean);SD.cats.forEach(c=>{c.counts=SD.days.map((_,i)=>num((c.counts||[])[i]))});S.sched=JSON.parse(JSON.stringify(SD));put('schedule/main',S.sched);SDdirty=false;SD=null;render();toast('บันทึกกำหนดการแล้ว');return}
+  if(t.id==='or-gen'){const go=()=>{S.order=S.order||{};S.order.draft=genOrder();saveOrder();toast('จัดลำดับแล้ว ตรวจสอบก่อนอนุมัติ')};if(S.order&&S.order.draft)arm(t,go);else go();return}
+  if(t.id==='or-ok'){const o=S.order;if(!o||!o.draft)return;const L=ordLayout(o.draft);const errs=[].concat(...L.days.map(D=>D.items.map(it=>itemWarn(L,it)).filter(w=>w&&w.lv==='err')));const go=()=>{o.pub=JSON.parse(JSON.stringify(o.draft));o.pubAt=Date.now();saveOrder();toast('อนุมัติและเผยแพร่ลำดับการแข่งแล้ว')};if(errs.length){toast('มีลำดับที่ผิด '+errs.length+' คู่ กดอีกครั้งเพื่ออนุมัติทั้งที่ผิด');arm(t,go)}else go();return}
+  if(t.id==='or-unpub'){arm(t,()=>{if(S.order){delete S.order.pub;delete S.order.pubAt;saveOrder();toast('ยกเลิกการเผยแพร่แล้ว')}});return}
+  if(t.id==='or-clear'){arm(t,()=>{if(S.order){delete S.order.draft;saveOrder()}});return}
+  if(t.dataset.omv){const[di,ix,dir]=t.dataset.omv.split('-');const it=S.order.draft.days[+di].items,i=+ix,j=dir==='up'?i-1:i+1;if(j<0||j>=it.length)return;[it[i],it[j]]=[it[j],it[i]];saveOrder();return}
+  if(t.dataset.xcls){exportClass(t.dataset.xcls);return}
+  if(t.dataset.xall){exportAll();return}
   if(t.dataset.sort){smSort=t.dataset.sort;render();return}
   if(t.dataset.undraw){const id=t.dataset.undraw;arm(t,()=>{const c=S.classes[id];if(!c)return;if(AR&&AR.queue.includes(id)){AR=null}
     ['slots','win','how','revealed','drawnFrom','drawnAt','clash'].forEach(k=>delete c[k]);c.slots=[];c.win={};c.how={};saveClass(id);toast('ยกเลิกผลสุ่มรุ่น '+c.name+' แล้ว')});return}
@@ -635,15 +822,26 @@ document.addEventListener('change',async e=>{
     }catch(err){toast('อ่านไฟล์ไม่ได้ ลองบันทึกเป็น .xlsx หรือ .csv แล้วเลือกใหม่')}}
   else if(t.dataset.how){const c=S.classes[cur];c.how=c.how||{};if(t.value)c.how[t.dataset.how]=t.value;else delete c.how[t.dataset.how];saveClass(cur)}
   else if(t.id==='en-sel'){enCls=t.value;renderEntries()}
+  else if(t.id==='sc-day'){scDay=+t.value;renderScheduleOrder()}
+  else if(t.dataset.oday){const[di,ix]=t.dataset.oday.split('-').map(Number),to=+t.value;if(to!==di){const x=S.order.draft.days[di].items.splice(ix,1)[0];S.order.draft.days[to].items.push(x);saveOrder();toast('ย้ายไปท้ายวันที่ '+(to+1))}}
+  else if(['or-start','or-min','or-lf','or-lt'].includes(t.id)){S.order=S.order||{};S.order.cfg=Object.assign(ordCfg(),{[{'or-start':'start','or-min':'min','or-lf':'lf','or-lt':'lt'}[t.id]]:t.id==='or-min'?num(t.value)||10:t.value});saveOrder()}
   else if(t.id==='sm-sel'){if(t.value==='__all')smAll=true;else{smAll=false;cur=t.value}render()}
   else if(t.id==='dr-sel'||t.id==='rs-sel'||t.id==='bk-sel'){cur=t.value;lastCls=null;render()}
   else if(t.id==='rs-open'){onlyOpen=t.checked;render()}
 });
-document.addEventListener('keydown',e=>{if(smSchool&&e.key==='Escape'){smSchool=null;renderSchool();return}if(RV){if(e.key==='Escape')closeReveal();else if(e.key===' '&&e.target.tagName!=='BUTTON'&&!RV.auto){e.preventDefault();revealNext()}return}if(e.key==='Enter'&&e.target.id==='dr-newc')$('#dr-addc').click();if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.bn)e.target.blur()});
-document.addEventListener('input',e=>{if(e.target.id==='en-q'){enQ=e.target.value;renderEntries()}});
+document.addEventListener('keydown',e=>{if(rulesOpen&&e.key==='Escape'){closeRules();return}if(smSchool&&e.key==='Escape'){smSchool=null;renderSchool();return}if(RV){if(e.key==='Escape')closeReveal();else if(e.key===' '&&e.target.tagName!=='BUTTON'&&!RV.auto){e.preventDefault();revealNext()}return}if(e.key==='Enter'&&e.target.id==='dr-newc')$('#dr-addc').click();if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.bn)e.target.blur()});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='en-q'){enQ=t.value;renderEntries();return}
+  if(!SD)return;
+  if(t.dataset.sdd!==undefined){SD.days[+t.dataset.sdd].date=t.value;sdTouch()}
+  else if(t.dataset.sdn!==undefined){SD.days[+t.dataset.sdn].note=t.value;sdTouch()}
+  else if(t.dataset.scn!==undefined){SD.cats[+t.dataset.scn].name=t.value;sdTouch()}
+  else if(t.dataset.scc!==undefined){const[ci,di]=t.dataset.scc.split('-').map(Number);SD.cats[ci].counts=SD.cats[ci].counts||[];SD.cats[ci].counts[di]=num(t.value);sdTouch()}
+  else if(t.id==='sc-per'){SD.period=t.value.trim();sdTouch()}
+  else if(t.id==='sc-ven'){SD.venue=t.value.trim();sdTouch()}
+  else if(t.id==='sc-notes-in')sdTouch();});
 window.addEventListener('hashchange',render);
 
-function local(){mode='local';try{const d=JSON.parse(localStorage.getItem(LK));if(d&&d.classes)S=d}catch(e){}S.videos=S.videos||{};render()}
+function local(){mode='local';try{const d=JSON.parse(localStorage.getItem(LK));if(d&&d.classes)S=d}catch(e){}S.videos=S.videos||{};S.sched=S.sched||null;S.order=S.order||null;render()}
 render();
 (function(){
   const cfg=window.FIREBASE_CONFIG;
@@ -658,6 +856,7 @@ render();
   db.collection('schools').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.schools=o;ready('s')},fail);
   db.collection('classes').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.classes=o;ready('c')},fail);
   db.collection('videos').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=cl(d.data()));S.videos=o;render()},e=>console.error(e));
+  db.collection('schedule').onSnapshot(sn=>{const d=sn.docs.find(x=>x.id==='main');S.sched=d?cl(d.data()):null;const od=sn.docs.find(x=>x.id==='order');S.order=od?cl(od.data()):null;if(!SDdirty)SD=null;render()},e=>console.error(e));
 })();
 function showLogin(){
   const el=$('#sd');el.hidden=false;document.body.style.overflow='hidden';
