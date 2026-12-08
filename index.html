@@ -505,6 +505,7 @@ table.tpl{border-collapse:collapse;font-size:14px;width:100%}
 </style>
 <style>
 .olist{display:grid;gap:8px}
+.ogrp{font:500 15px Kanit,sans-serif;color:var(--org);margin:10px 0 2px;padding-bottom:4px;border-bottom:2px solid color-mix(in srgb,var(--org) 40%,transparent)}
 .orow{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .orow.done{opacity:.75}
 .orow .tm{display:grid;justify-items:center;line-height:1.15}
@@ -547,7 +548,7 @@ input[type=time],input[type=number]{width:100%;font-size:16px;padding:10px 12px;
 <section class="pg" id="pg-order" aria-label="จัดลำดับคู่">
   <div class="card" style="margin-bottom:14px">
     <div class="smhead"><h2>จัดลำดับคู่และเวลาแข่ง</h2><span id="or-stat"></span></div>
-    <p class="hint" style="margin:0 0 12px">ระบบจัดแต่ละรุ่นตามกำหนดการ: นัดชิงชนะเลิศอยู่วันชิงของรุ่นนั้น รอบก่อนหน้าไล่ย้อนไปวันก่อนหน้า แล้วสลับรุ่นในแต่ละวันให้นักกีฬาได้พัก ตรวจแล้วกด "อนุมัติและเผยแพร่" ผู้ชมจึงจะเห็น</p>
+    <p class="hint" style="margin:0 0 12px">ระบบจัดแต่ละรุ่นตามกำหนดการ: นัดชิงชนะเลิศอยู่วันชิงของรุ่นนั้น รอบก่อนหน้าไล่ย้อนไปวันก่อนหน้า ในแต่ละวันเรียง ยุวชนหญิง → เยาวชนหญิง → ยุวชนชาย → คู่ยุวชนที่ต้องแข่งเกิน 3 รอบ → เยาวชนชาย → คู่เยาวชนที่ต้องแข่งเกิน 3 รอบ และสลับรุ่นในกลุ่มเดียวกันให้นักกีฬาได้พัก ตรวจแล้วกด "อนุมัติและเผยแพร่" ผู้ชมจึงจะเห็น</p>
     <div class="ocfg">
       <div><label class="f" for="or-start">เริ่มแข่ง</label><input type="time" id="or-start"></div>
       <div><label class="f" for="or-min">นาทีต่อคู่</label><input type="number" id="or-min" min="3" max="60"></div>

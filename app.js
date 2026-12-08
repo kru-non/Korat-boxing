@@ -530,22 +530,29 @@ const m2t=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padSta
 function catOf(name){const d=schedData(),n=nrm(name).replace(/^รุ่น\s*/,'');let best=-1,len=0;d.cats.forEach((c,i)=>{const cn=nrm(c.name).replace(/^รุ่น\s*/,'');if(cn&&n.includes(cn)&&cn.length>len){best=i;len=cn.length}});return best}
 function boutAt(cid,k){const c=S.classes[cid];if(!c)return null;const rounds=derive(c);const[r,i]=k.split('-').map(Number);const M=rounds[r]&&rounds[r][i];return M&&!M.bye?{c,cid,M,rounds}:null}
 function allBouts(){const out=[];sortedClasses().forEach(([cid,c])=>{const rounds=derive(c);if(!rounds.length||rounds[0].some(M=>M.hid))return;rounds.forEach(rd=>rd.forEach(M=>{if(!M.bye)out.push({c:cid,k:M.k})}))});return out}
+const ORD_GROUPS=['ยุวชนหญิง','เยาวชนหญิง','ยุวชนชาย','ยุวชน (คู่ที่ต้องแข่งเกิน 3 รอบ)','เยาวชนชาย','เยาวชน (คู่ที่ต้องแข่งเกิน 3 รอบ)','รุ่นอื่นๆ'];
+function blockOf(name,extra){const n=String(name).replace(/\s+/g,'');const age=n.includes('เยาวชน')?'J':n.includes('ยุวชน')?'Y':'';const sex=n.includes('หญิง')?'F':n.includes('ชาย')?'M':'';
+  if(!age)return 6;if(extra)return age==='Y'?3:5;if(age==='Y')return sex==='F'?0:sex==='M'?2:3;return sex==='F'?1:sex==='M'?4:5}
 function genOrder(){
   const d=schedData(),nd=d.days.length,days=d.days.map(x=>({date:x.date,items:[]}));
   sortedClasses().forEach(([cid,c])=>{
     const rounds=derive(c);if(!rounds.length||rounds[0].some(M=>M.hid))return;
     const ci=catOf(c.name);let fd=nd-1;
     if(ci>=0){const cnt=d.cats[ci].counts||[];for(let i=nd-1;i>=0;i--){if(num(cnt[i])>0){fd=i;break}}}
-    const R=rounds.length;
-    rounds.forEach((rd,r)=>{const day=Math.max(0,fd-(R-1-r));rd.forEach(M=>{if(!M.bye)days[day].items.push({c:cid,k:M.k,st:R-1-r})})});
+    const R=rounds.length,dayOf=r=>Math.max(0,fd-(R-1-r));
+    const perDay={};rounds.forEach((rd,r)=>{perDay[dayOf(r)]=(perDay[dayOf(r)]||0)+1});
+    rounds.forEach((rd,r)=>{const day=dayOf(r),extra=R>3&&perDay[day]>1;rd.forEach(M=>{if(!M.bye)days[day].items.push({c:cid,k:M.k,st:R-1-r,bl:blockOf(c.name,extra)})})});
   });
   const ord=Object.fromEntries(sortedClasses().map(([id],i)=>[id,i]));
   days.forEach(D=>{
-    const byStage={};D.items.forEach(x=>{(byStage[x.st]=byStage[x.st]||[]).push(x)});
-    const out=[];Object.keys(byStage).map(Number).sort((a,b)=>b-a).forEach(st=>{
-      const q={};byStage[st].forEach(x=>{(q[x.c]=q[x.c]||[]).push(x)});
-      const cls=Object.keys(q).sort((a,b)=>ord[a]-ord[b]);let left=true;
-      while(left){left=false;cls.forEach(cid=>{if(q[cid].length){out.push({c:cid,k:q[cid].shift().k});left=true}})}
+    const out=[];
+    [...new Set(D.items.map(x=>x.bl))].sort((a,b)=>a-b).forEach(bl=>{
+      const items=D.items.filter(x=>x.bl===bl),byStage={};items.forEach(x=>{(byStage[x.st]=byStage[x.st]||[]).push(x)});
+      Object.keys(byStage).map(Number).sort((a,b)=>b-a).forEach(st=>{
+        const q={};byStage[st].forEach(x=>{(q[x.c]=q[x.c]||[]).push(x)});
+        const cls=Object.keys(q).sort((a,b)=>ord[a]-ord[b]);let left=true;
+        while(left){left=false;cls.forEach(cid=>{if(q[cid].length){out.push({c:cid,k:q[cid].shift().k,bl});left=true}})}
+      });
     });
     D.items=out;
   });
@@ -580,8 +587,8 @@ function renderOrder(){
   $('#or-body').innerHTML=L.days.map((D,di)=>{
     const cnt={};D.items.forEach(it=>{if(it.b){const ci=catOf(it.b.c.name);cnt[ci]=(cnt[ci]||0)+1}});
     const quota=sd.cats.map((c,ci)=>{const want=num((c.counts||[])[di]),got=cnt[ci]||0;return want||got?`<span class="${want!==got?'bad':''}">${esc(c.name)} ${got}/${want}</span>`:''}).join('')+(cnt[-1]?`<span>อื่นๆ ${cnt[-1]}</span>`:'');
-    return `<div class="card oday"><h3>วันที่ ${di+1} · ${esc(thDate(D.date))} · ${D.items.length} คู่</h3><div class="oquota" title="จัดได้/ตามกำหนดการ">${quota}</div><div class="olist">${D.items.map(it=>{const w=itemWarn(L,it);
-      return `<div class="arow ${w?w.lv:''}"><div class="tm"><b>${it.time}</b><br><small class="hint">ลำดับ ${it.n}</small></div><div class="bd"><span class="cl">${it.b?esc(it.b.c.name)+' · '+roundLabel(it.b):'—'}</span>${it.b?`<span>${sideTxt(L,it,0)} <span class="vsx">พบ</span> ${sideTxt(L,it,1)}</span>`:''}${w?`<span class="w">⚠ ${esc(w.t)}</span>`:''}</div><div class="ctl"><button class="btn sm" data-omv="${di}-${it.ix}-up" aria-label="เลื่อนขึ้น" ${it.ix?'':'disabled'}>▲</button><button class="btn sm" data-omv="${di}-${it.ix}-dn" aria-label="เลื่อนลง" ${it.ix<D.items.length-1?'':'disabled'}>▼</button><select data-oday="${di}-${it.ix}" aria-label="ย้ายไปวัน">${L.days.map((x,j)=>`<option value="${j}" ${j===di?'selected':''}>วันที่ ${j+1}</option>`).join('')}</select></div></div>`}).join('')||'<p class="hint">ไม่มีคู่ในวันนี้</p>'}</div></div>`}).join('');
+    return `<div class="card oday"><h3>วันที่ ${di+1} · ${esc(thDate(D.date))} · ${D.items.length} คู่</h3><div class="oquota" title="จัดได้/ตามกำหนดการ">${quota}</div><div class="olist">${D.items.map((it,ii)=>{const w=itemWarn(L,it);const gh=it.bl!=null&&(ii===0||D.items[ii-1].bl!==it.bl)?`<div class="ogrp">${esc(ORD_GROUPS[it.bl]||'')}</div>`:'';
+      return gh+`<div class="arow ${w?w.lv:''}"><div class="tm"><b>${it.time}</b><br><small class="hint">ลำดับ ${it.n}</small></div><div class="bd"><span class="cl">${it.b?esc(it.b.c.name)+' · '+roundLabel(it.b):'—'}</span>${it.b?`<span>${sideTxt(L,it,0)} <span class="vsx">พบ</span> ${sideTxt(L,it,1)}</span>`:''}${w?`<span class="w">⚠ ${esc(w.t)}</span>`:''}</div><div class="ctl"><button class="btn sm" data-omv="${di}-${it.ix}-up" aria-label="เลื่อนขึ้น" ${it.ix?'':'disabled'}>▲</button><button class="btn sm" data-omv="${di}-${it.ix}-dn" aria-label="เลื่อนลง" ${it.ix<D.items.length-1?'':'disabled'}>▼</button><select data-oday="${di}-${it.ix}" aria-label="ย้ายไปวัน">${L.days.map((x,j)=>`<option value="${j}" ${j===di?'selected':''}>วันที่ ${j+1}</option>`).join('')}</select></div></div>`}).join('')||'<p class="hint">ไม่มีคู่ในวันนี้</p>'}</div></div>`}).join('');
 }
 function sideTxt(L,it,side){const v=side?it.b.M.b:it.b.M.a;if(v)return esc(main(v))+(sub(v)?' ('+esc(sub(v))+')':'');const s=srcInfo(L,it,side);return '<span class="hint" style="margin:0">'+(s&&s.n?'ผู้ชนะลำดับ '+s.n:'รอผล')+'</span>'}
 function saveOrder(){S.order=S.order||{};put('schedule/order',S.order);render()}
@@ -592,7 +599,7 @@ function renderScheduleOrder(){
   if(scDay==null||!L.days[scDay]){const i=L.days.findIndex(D=>D.date===td);scDay=i>=0?i:0}
   $('#sc-day').innerHTML=L.days.map((D,i)=>`<option value="${i}" ${i===scDay?'selected':''}>วันที่ ${i+1} · ${esc(shortDate(D.date))} (${D.items.length} คู่)</option>`).join('');
   const D=L.days[scDay];
-  $('#sc-ord').innerHTML=D&&D.items.length?`<div class="olist">${D.items.filter(it=>it.b).map(it=>`<div class="orow ${it.b.M.ws!==null?'done':''}"><div class="tm"><b>${it.time}</b><small>ลำดับ ${it.n}</small></div><div class="bd"><span class="cl">${esc(it.b.c.name)} <span>· ${roundLabel(it.b)}${it.b.M.ws!==null?' · จบแล้ว':''}</span></span><div class="vs3">${sideHtml(L,it,0)}<span class="vsx">พบ</span>${sideHtml(L,it,1)}</div></div></div>`).join('')}</div>`:'<div class="empty">ไม่มีคู่แข่งในวันนี้</div>';
+  $('#sc-ord').innerHTML=D&&D.items.length?`<div class="olist">${D.items.filter(it=>it.b).map((it,ii,arr)=>(it.bl!=null&&(ii===0||arr[ii-1].bl!==it.bl)?`<div class="ogrp">${esc(ORD_GROUPS[it.bl]||'')}</div>`:'')+`<div class="orow ${it.b.M.ws!==null?'done':''}"><div class="tm"><b>${it.time}</b><small>ลำดับ ${it.n}</small></div><div class="bd"><span class="cl">${esc(it.b.c.name)} <span>· ${roundLabel(it.b)}${it.b.M.ws!==null?' · จบแล้ว':''}</span></span><div class="vs3">${sideHtml(L,it,0)}<span class="vsx">พบ</span>${sideHtml(L,it,1)}</div></div></div>`).join('')}</div>`:'<div class="empty">ไม่มีคู่แข่งในวันนี้</div>';
 }
 
 let rulesOpen=false;
