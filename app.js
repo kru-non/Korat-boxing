@@ -354,7 +354,7 @@ function noIco(k,sz){sz=sz||22;return k==='live'?`<svg class="mic" width="${sz}"
 function pw(v,mini){return v?`<div class="pw">${logo(v.s,mini?56:92)}<b>${esc(main(v))}</b>${sub(v)?`<span>${esc(sub(v))}</span>`:''}</div>`:'<div class="pw no">รอผล</div>'}
 function podiumHtml(c,mini){
   const md=medalsOf(c);if(!md)return `<div class="empty">${esc(c.name)}: ${statusOf(c)[0]}</div>`;
-  const brN=md.R>=2?md.bronze.length:0;
+  const brN=md.bronze.length;
   return `<div class="podium${mini?' mini':''}">
     <div class="pcol p2"><div class="who">${pw(md.silver,mini)}</div><div class="step"><b>2</b><span>เหรียญเงิน</span></div></div>
     <div class="pcol p1"><div class="who">${pw(md.gold,mini)}</div><div class="step"><b>1</b><span>เหรียญทอง</span></div></div>
