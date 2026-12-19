@@ -449,6 +449,8 @@ table.sch{width:100%;border-collapse:collapse;font-size:15px}
     <p class="hint" style="margin:0 0 10px">คัดลอกข้อมูลทั้งหมด (โรงเรียน ตรา รุ่น สายแข่ง ผล) เป็นข้อความ JSON เก็บไว้ หรือนำไปวางในระบบอีกชุดหนึ่ง</p>
     <div class="row"><button class="btn" id="bk-export">คัดลอกข้อมูลสำรอง</button><label class="btn">เลือกไฟล์ข้อมูลสำรอง<input type="file" id="bk-file" accept=".json,.txt" hidden></label></div>
     <textarea id="bk-text" style="min-height:90px;margin-top:10px" placeholder="หรือวางข้อมูลสำรอง (JSON) ที่นี่"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="bk-codes">ใส่เลขคู่ตามโปรแกรมการแข่งขัน (ผลที่บันทึกแล้วไม่หาย)</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="bk-real">โหลดผลจับสายจริง 29 รุ่น (14 ธ.ค. 69)</button></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="bk-import">นำเข้าข้อมูลสำรอง</button><span class="hint" style="margin:0">ข้อมูลที่ชื่อตรงกันจะถูกแทนที่ ข้อมูลอื่นในระบบยังอยู่</span></div>
   </div>
   <div class="dgrid">
@@ -532,6 +534,7 @@ table.tpl{border-collapse:collapse;font-size:14px;width:100%}
 .oquota{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .oquota span{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--line)}
 .oquota span.bad{background:color-mix(in srgb,var(--red) 20%,transparent);color:var(--red)}
+.absrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .arow{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .arow.warn{border-color:var(--org)}.arow.err{border-color:var(--red)}
 .arow .tm b{font:600 16px Kanit,sans-serif}
