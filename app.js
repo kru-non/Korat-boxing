@@ -159,7 +159,7 @@ function renderBracket(){
   const F=rounds[R-1][0];
   html+=`<div class="rl" style="left:${cx(R)}px">แชมป์</div><div class="champ" style="left:${cx(R)}px;top:${cy(R-1,0)-H/2}px">${F.w?logo(F.w.s,56):''}<div><small>เหรียญทอง</small><b>${F.w?esc(main(F.w)):'รอผลชิงชนะเลิศ'}</b>${F.w&&sub(F.w)?`<span class="s">${esc(sub(F.w))}</span>`:''}</div></div>`;
   const md=[['เหรียญทอง','var(--gold)',F.w||null],['เหรียญเงิน','#9aa3ad',loserOf(F)]];
-  if(R>=2)rounds[R-2].forEach(M=>md.push(['เหรียญทองแดง','#b06a3b',M.bye?'none':loserOf(M)]));(c.extraB||[]).forEach(v=>md.push(['เหรียญทองแดง (ไม่มาแข่ง)','#b06a3b',v]));
+  if(R>=2)rounds[R-2].forEach(M=>md.push(['เหรียญทองแดง','#b06a3b',M.bye?'none':loserOf(M)]));(c.extraB||[]).forEach(v=>md.push(['เหรียญทองแดง','#b06a3b',v]));
   $('#bk-body').innerHTML=`<div class="bwrap"><div class="scroll"><div class="br" style="width:${width}px;height:${height}px"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${paths}</svg>${html}</div></div>
     <div class="legend"><span><i style="background:var(--red)"></i>มุมแดง</span><span><i style="background:var(--blue)"></i>มุมน้ำเงิน</span><span>เลื่อนซ้าย-ขวาเพื่อดูทั้งสาย</span>${R>=2?'<span>ไม่มีการชิงที่ 3 ผู้แพ้รอบรองฯ ได้เหรียญทองแดงทั้งคู่</span>':''}</div></div>
     <div class="pod">${md.map(([t,col,v])=>`<div class="medal" style="--c:${col}">${v&&v!=='none'?logo(v.s,40):''}<div><small>${t}</small>${v&&v!=='none'?`<b>${esc(main(v))}</b><span>${esc(sub(v))}</span>`:`<b class="no">${v==='none'?'ไม่มี (คู่บาย)':'รอผล'}</b>`}</div></div>`).join('')}</div>`;
